@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -22,13 +22,31 @@ const ExpoSecureStoreAdapter = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
 
+// expo-secure-store is native-only (no web implementation). On web, leaving
+// `storage` undefined makes supabase-js fall back to its own default
+// (window.localStorage), which is correct there.
+const authStorage = Platform.OS === 'web' ? undefined : ExpoSecureStoreAdapter;
+
+// realtime-js resolves a WebSocket constructor eagerly in the SupabaseClient
+// constructor. Browsers and the RN runtime both have a global WebSocket;
+// Node does not (used for `expo start --web`'s SSR/static-render pass on
+// Node <22), and that lookup throws instead of returning undefined. Nothing
+// here uses Realtime yet, so a dummy constructor is enough to satisfy the
+// eager check during SSR without affecting real browser/native behavior,
+// where the actual WebSocket global is used instead.
+const webSocketTransport: typeof WebSocket =
+  typeof WebSocket !== 'undefined' ? WebSocket : (class NoopWebSocket {} as unknown as typeof WebSocket);
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl as string, supabaseAnonKey as string, {
       auth: {
-        storage: ExpoSecureStoreAdapter,
+        storage: authStorage,
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+      },
+      realtime: {
+        transport: webSocketTransport,
       },
     })
   : null;

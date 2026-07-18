@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
+# dependencies (workspace-wide, any depth)
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -13,9 +13,23 @@
 # testing
 /coverage
 
-# next.js
-/.next/
+# next.js (apps/web)
+.next/
 /out/
+
+# expo / react native (apps/mobile)
+.expo/
+.expo-shared/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+ios/
+android/
 
 # production
 /build
@@ -29,6 +43,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
 .env*
@@ -39,3 +54,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# metro / expo cache
+.metro-health-check*

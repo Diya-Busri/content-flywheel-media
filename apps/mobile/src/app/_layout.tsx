@@ -1,6 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { ActivityIndicator, useColorScheme } from 'react-native';
+
+import { ThemedView } from '@/components/themed-view';
+import { AuthProvider, useAuth } from '@/lib/auth-context';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -9,9 +12,46 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
+  );
+}
+
+// Auth state (and, once signed in, the profile row) must resolve before any
+// route decision is made — otherwise a protected screen can flash before
+// redirecting to the auth flow, or vice versa.
+function RootNavigator() {
+  const { isLoading, session, profile } = useAuth();
+
+  if (isLoading) {
+    return (
+      <ThemedView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator />
+      </ThemedView>
+    );
+  }
+
+  const isSignedIn = Boolean(session);
+  const hasProfile = Boolean(profile);
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn && !hasProfile}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSignedIn && hasProfile}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
+        <Stack.Screen name="account-settings" options={{ headerShown: true, title: 'Account settings' }} />
+        <Stack.Screen name="delete-account" options={{ headerShown: true, title: 'Delete account' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

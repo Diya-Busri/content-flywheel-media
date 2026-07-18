@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { SideNav } from "@/components/layout/SideNav";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
+import { AppMain } from "@/components/layout/AppMain";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -9,7 +10,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <SideNav />
       <div className="flex-1 min-w-0 flex flex-col">
         <MobileTopBar />
-        <main className="flex-1 min-w-0 pb-20 md:pb-0">{children}</main>
+        <AppMain>{children}</AppMain>
       </div>
       <BottomNav />
     </div>

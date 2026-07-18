@@ -5,14 +5,14 @@ import { X, Heart, Send } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { comments as allComments, usersById } from "@/lib/mock-data";
 import { timeAgo } from "@/lib/utils";
-import type { Post } from "@/lib/types";
+import type { Engageable } from "@/lib/types";
 
 export function CommentSheet({
   post,
   open,
   onClose,
 }: {
-  post: Post;
+  post: Engageable;
   open: boolean;
   onClose: () => void;
 }) {

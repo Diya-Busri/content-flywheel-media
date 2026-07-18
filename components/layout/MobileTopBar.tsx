@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { SlidersHorizontal, Menu, X, Mail } from "lucide-react";
+import { SlidersHorizontal, Menu, X, Mail, Hourglass } from "lucide-react";
+import { useImmersiveMode } from "@/lib/immersive-mode-context";
 import { Logo } from "./Logo";
 
 export function MobileTopBar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { immersive } = useImmersiveMode();
+
+  if (immersive) return null;
 
   return (
     <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-bg/95 backdrop-blur px-4 py-3 md:hidden">
@@ -51,6 +55,13 @@ export function MobileTopBar() {
             onClick={() => setMenuOpen(false)}
           >
             Feed Studio
+          </Link>
+          <Link
+            href="/pending-results"
+            className="flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm text-fg hover:bg-surface-2"
+            onClick={() => setMenuOpen(false)}
+          >
+            <Hourglass size={15} /> Pending results
           </Link>
           <Link
             href="/onboarding"

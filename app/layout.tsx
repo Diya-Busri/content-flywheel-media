@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FeedStudioProvider } from "@/lib/feed-studio-context";
+import { ImmersiveModeProvider } from "@/lib/immersive-mode-context";
+import { FollowingProvider } from "@/lib/following-context";
+import { InteractiveProvider } from "@/lib/interactive-context";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,7 +33,13 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-fg">
-        <FeedStudioProvider>{children}</FeedStudioProvider>
+        <ImmersiveModeProvider>
+          <FeedStudioProvider>
+            <FollowingProvider>
+              <InteractiveProvider>{children}</InteractiveProvider>
+            </FollowingProvider>
+          </FeedStudioProvider>
+        </ImmersiveModeProvider>
       </body>
     </html>
   );

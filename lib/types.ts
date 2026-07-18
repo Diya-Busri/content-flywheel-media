@@ -1,3 +1,5 @@
+import type { MediaAssetKey } from "./media";
+
 export type PostFormat = "video" | "photo" | "carousel" | "text";
 
 export interface User {
@@ -13,8 +15,17 @@ export interface User {
   isCreator: boolean;
   isVerified: boolean;
   isFollowing: boolean;
+  isCloseFriend: boolean;
   location?: string;
   tags: string[];
+}
+
+export interface FollowingPreferences {
+  closeFriendsPriority: boolean;
+  creatorGrouping: boolean;
+  autoplayPreference: "tap" | "always" | "wifi";
+  maxPostsPerCreatorQuickCatchUp: number;
+  mutedAccountIds: string[];
 }
 
 export interface CarouselItem {
@@ -32,6 +43,7 @@ export interface Post {
   tags: string[];
   category: PostCategory;
   gradient: string;
+  mediaAsset?: MediaAssetKey;
   carouselItems?: CarouselItem[];
   likeCount: number;
   commentCount: number;
@@ -127,4 +139,84 @@ export interface FeedStudioPreset {
   name: string;
   description: string;
   settings: FeedStudioSettings;
+}
+
+/** Minimal shape shared by Post and InteractivePost so engagement UI can be reused across both. */
+export interface Engageable {
+  id: string;
+  commentCount: number;
+  likeCount: number;
+  shareCount: number;
+  saveCount: number;
+  liked: boolean;
+  saved: boolean;
+}
+
+export type InteractiveFormat = "choose" | "predict" | "continue";
+export type InteractiveStatus = "open" | "closed" | "resolved";
+
+export interface ChooseOption {
+  id: string;
+  label: string;
+  voteCount: number;
+}
+
+export interface PredictionOutcome {
+  id: string;
+  label: string;
+  voteCount: number;
+}
+
+export interface ContinueSubmission {
+  id: string;
+  authorId: string;
+  text: string;
+  supportCount: number;
+  isSelected: boolean;
+}
+
+export interface InteractivePost extends Engageable {
+  authorId: string;
+  format: InteractiveFormat;
+  createdAt: string;
+  prompt: string;
+  tags: string[];
+  category: PostCategory;
+  gradient: string;
+  mediaAsset?: MediaAssetKey;
+  location?: string;
+
+  chooseOptions?: ChooseOption[];
+  predictionOptions?: PredictionOutcome[];
+  correctOutcomeId?: string;
+  submissions?: ContinueSubmission[];
+
+  participantCount: number;
+  closesAt: string;
+  status: InteractiveStatus;
+  /** Plain-English summary of what happened, shown once status is "resolved". */
+  resultSummary?: string;
+  /** Label + implied link (to the creator's profile) for an earlier part in a series. */
+  previousPartLabel?: string;
+  /** Label describing the creator's follow-up post once results are in. */
+  resultFollowUpLabel?: string;
+
+  isAiGenerated: boolean;
+  isShopping: boolean;
+  isPolitical: boolean;
+  isLocal: boolean;
+  isFromSmallCreator: boolean;
+  isFollowedAuthor: boolean;
+}
+
+export type FeedItem =
+  | { kind: "post"; id: string; post: Post }
+  | { kind: "interactive"; id: string; post: InteractivePost };
+
+export interface InteractiveParticipation {
+  votes: Record<string, string>;
+  predictions: Record<string, string>;
+  submittedIds: Record<string, string>;
+  supportedIds: Record<string, string[]>;
+  followingResults: string[];
 }

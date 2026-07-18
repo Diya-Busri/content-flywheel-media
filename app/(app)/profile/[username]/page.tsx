@@ -9,25 +9,11 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Chip";
 import { PostCard } from "@/components/post/PostCard";
 import { users, posts } from "@/lib/mock-data";
+import { categoryLabels } from "@/lib/feed-engine";
 import { cn, formatCount } from "@/lib/utils";
 import type { PostCategory } from "@/lib/types";
 
 type Tab = "posts" | "media" | "saved" | "collections";
-
-const categoryLabels: Record<PostCategory, string> = {
-  comedy: "Comedy",
-  education: "Learning",
-  lifestyle: "Lifestyle",
-  music: "Music",
-  sports: "Sports",
-  food: "Food",
-  tech: "Technology",
-  art: "Art & Design",
-  travel: "Travel",
-  pets: "Pets",
-  news: "News",
-  gaming: "Gaming",
-};
 
 export default function ProfilePage() {
   const params = useParams<{ username: string }>();

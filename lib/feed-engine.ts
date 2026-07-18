@@ -1,4 +1,19 @@
-import type { FeedStudioSettings, Post } from "./types";
+import type { FeedItem, FeedStudioSettings, InteractivePost, Post, PostCategory } from "./types";
+
+export const categoryLabels: Record<PostCategory, string> = {
+  comedy: "Comedy",
+  education: "Learning",
+  lifestyle: "Lifestyle",
+  music: "Music",
+  sports: "Sports",
+  food: "Food",
+  tech: "Technology",
+  art: "Art & Design",
+  travel: "Travel",
+  pets: "Pets",
+  news: "News",
+  gaming: "Gaming",
+};
 
 /**
  * Pure scoring function so /feed-studio's live preview and /feed's real
@@ -18,11 +33,46 @@ export function rankPosts(allPosts: Post[], settings: FeedStudioSettings): Post[
   return scored.sort((a, b) => b.score - a.score).map((s) => s.post);
 }
 
-function passesHardFilters(post: Post, settings: FeedStudioSettings): boolean {
+interface HardFilterable {
+  isPolitical: boolean;
+  isShopping: boolean;
+  isAiGenerated: boolean;
+}
+
+function passesHardFilters(post: HardFilterable, settings: FeedStudioSettings): boolean {
   if (post.isPolitical && settings.politicalContent === "hidden") return false;
   if (post.isShopping && settings.shoppingContent === "hidden") return false;
   if (post.isAiGenerated && settings.aiGeneratedContent === "hidden") return false;
   return true;
+}
+
+/**
+ * Mixes Interactive Posts into an already-ranked Discover feed — one every
+ * few regular posts — respecting the same Feed Studio content-visibility
+ * filters. Interactive Posts never replace or reorder the regular posts;
+ * they're inserted between them.
+ */
+export function buildDiscoverFeedItems(
+  rankedPosts: Post[],
+  interactivePosts: InteractivePost[],
+  settings: FeedStudioSettings,
+  interval = 4,
+): FeedItem[] {
+  const eligibleInteractive = interactivePosts.filter((post) => passesHardFilters(post, settings));
+  const items: FeedItem[] = [];
+  let interactiveIndex = 0;
+
+  rankedPosts.forEach((post, index) => {
+    items.push({ kind: "post", id: post.id, post });
+    const shouldInsert = (index + 1) % interval === 0 && eligibleInteractive.length > 0;
+    if (shouldInsert) {
+      const interactive = eligibleInteractive[interactiveIndex % eligibleInteractive.length];
+      items.push({ kind: "interactive", id: interactive.id, post: interactive });
+      interactiveIndex += 1;
+    }
+  });
+
+  return items;
 }
 
 function scorePost(post: Post, settings: FeedStudioSettings): number {
@@ -81,6 +131,47 @@ function hashJitter(id: string): number {
     hash |= 0;
   }
   return (Math.abs(hash) % 100) / 100;
+}
+
+/**
+ * Short, plain-English reasons a specific post is showing up, driven by the
+ * same signals scorePost() uses — powers the "Why this post?" panel.
+ */
+export function getPostReasons(post: Post, settings: FeedStudioSettings): string[] {
+  const reasons: string[] = [];
+
+  if (post.isFollowedAuthor) {
+    reasons.push("You follow this creator");
+  } else if (settings.friendsVsDiscovery >= 60) {
+    reasons.push("Discovery is turned up");
+  }
+
+  if (post.isFromSmallCreator && settings.smallCreatorBoost >= 45) {
+    reasons.push("Emerging creator");
+  }
+
+  const categoryWeight = settings.categoryWeights[post.category] ?? 50;
+  if (categoryWeight >= 60) {
+    reasons.push(categoryLabels[post.category]);
+  }
+
+  if (post.isLocal && settings.localContent >= 45) {
+    reasons.push("Local to you");
+  }
+
+  if (settings.chronologicalVsRecommended <= 10) {
+    reasons.push("Recent post");
+  }
+
+  if (post.isAiGenerated && settings.aiGeneratedContent === "labeled") {
+    reasons.push("AI-generated, shown as labeled");
+  }
+
+  if (reasons.length === 0) {
+    reasons.push("Recommended for you");
+  }
+
+  return reasons.slice(0, 3);
 }
 
 export function summarizeFeedShift(settings: FeedStudioSettings): string[] {

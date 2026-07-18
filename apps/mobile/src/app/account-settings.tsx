@@ -12,12 +12,14 @@ import { useAuth } from '@/lib/auth-context';
 
 export default function AccountSettingsScreen() {
   const theme = useTheme();
-  const { session, signOut } = useAuth();
+  const { session, phone, phoneVerifiedAt, signOut } = useAuth();
 
   async function handleLogOut() {
     await signOut();
     // RootNavigator reacts to the cleared session and routes to (auth).
   }
+
+  const phoneStatus = phone ? (phoneVerifiedAt ? 'verified' : 'unverified') : 'none';
 
   return (
     <ThemedView style={styles.flex}>
@@ -33,6 +35,35 @@ export default function AccountSettingsScreen() {
               </ThemedText>
               <ThemedText type="default">{session?.user.email}</ThemedText>
             </View>
+
+            <Pressable
+              onPress={() => router.push('/phone-verify')}
+              accessibilityRole="button"
+              style={[styles.row, styles.phoneRow, { borderColor: theme.border }]}>
+              <ThemedText type="default" themeColor="textSecondary">
+                Phone
+              </ThemedText>
+              <View style={styles.phoneValue}>
+                {phoneStatus === 'verified' ? (
+                  <>
+                    <ThemedText type="default">{phone}</ThemedText>
+                    <Ionicons name="checkmark-circle" size={16} color={theme.accent} />
+                  </>
+                ) : phoneStatus === 'unverified' ? (
+                  <>
+                    <ThemedText type="default">{phone}</ThemedText>
+                    <ThemedText type="small" style={{ color: '#FF6B6B' }}>
+                      Not verified
+                    </ThemedText>
+                  </>
+                ) : (
+                  <ThemedText type="default" themeColor="textSecondary">
+                    Not added
+                  </ThemedText>
+                )}
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+              </View>
+            </Pressable>
           </View>
 
           <PrimaryButton label="Log out" variant="secondary" onPress={handleLogOut} />
@@ -72,6 +103,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: Spacing.three,
+  },
+  phoneRow: {
+    marginTop: Spacing.two,
+    alignItems: 'center',
+  },
+  phoneValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   deleteRow: {
     flexDirection: 'row',

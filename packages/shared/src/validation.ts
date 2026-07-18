@@ -1,4 +1,7 @@
+import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js/mobile";
 import { z } from "zod";
+
+import { isKnownCountryCode } from "./countries";
 
 export const usernameSchema = z
   .string()
@@ -26,21 +29,81 @@ export const dateOfBirthSchema = z
     return ageYears >= MIN_AGE_YEARS;
   }, `You must be at least ${MIN_AGE_YEARS} years old to use Feed Forward`);
 
-// Username is intentionally NOT part of sign-up: it's collected as its own
-// step after the account is created (see usernameSchema below).
+export const countryCodeSchema = z
+  .string()
+  .refine((value) => isKnownCountryCode(value), "Select a country");
+
+/** ISO 639-1/639-2 language subtag (e.g. "en", "fr", "hi"). Not user-facing
+ * yet — captured from the device for future localisation. */
+export const preferredLanguageSchema = z
+  .string()
+  .regex(/^[a-z]{2,3}$/, "Invalid language code")
+  .nullable()
+  .optional();
+
+// Username selection lives in sign-up (not a separate post-confirmation
+// step) so onboarding is a single flow. Availability can't be re-checked
+// here (that needs a network call — see checkUsernameAvailable), only
+// format; a same-name race between sign-up and the profile actually being
+// created is still caught by the DB's unique index at insert time.
 export const signUpSchema = z
   .object({
     email: z.string().email("Enter a valid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
     dateOfBirth: dateOfBirthSchema,
+    username: usernameSchema,
+    countryCode: countryCodeSchema,
+    // Raw national-format digits (no dial code) — normalized to E.164
+    // using `countryCode` before it's ever sent to Supabase.
+    phone: z.string().optional(),
     acceptedGuidelines: z.literal(true, {
       message: "You must accept the community guidelines to continue",
     }),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Passwords do not match",
+        path: ["confirmPassword"],
+      });
+    }
+
+    if (data.phone && data.phone.trim().length > 0) {
+      let isValid = false;
+      try {
+        isValid = isValidPhoneNumber(data.phone, data.countryCode as CountryCode);
+      } catch {
+        isValid = false;
+      }
+      if (!isValid) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Enter a valid phone number",
+          path: ["phone"],
+        });
+      }
+    }
+  });
+
+// Used by the (separate, skippable) phone verification screen — phone is
+// required here, unlike the optional one in signUpSchema.
+export const phoneVerificationSchema = z
+  .object({
+    countryCode: countryCodeSchema,
+    phone: z.string().min(1, "Enter a phone number"),
+  })
+  .superRefine((data, ctx) => {
+    let isValid = false;
+    try {
+      isValid = isValidPhoneNumber(data.phone, data.countryCode as CountryCode);
+    } catch {
+      isValid = false;
+    }
+    if (!isValid) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid phone number", path: ["phone"] });
+    }
   });
 
 export const loginSchema = z.object({
@@ -56,6 +119,8 @@ export const usernameSetupSchema = z.object({
   username: usernameSchema,
 });
 
+export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code");
+
 export const editProfileSchema = z.object({
   displayName: displayNameSchema,
   bio: bioSchema,
@@ -68,6 +133,7 @@ export const createPostSchema = z.object({
 });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
+export type PhoneVerificationInput = z.infer<typeof phoneVerificationSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type UsernameSetupInput = z.infer<typeof usernameSetupSchema>;
 export type EditProfileInput = z.infer<typeof editProfileSchema>;

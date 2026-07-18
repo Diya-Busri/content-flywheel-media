@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "libphonenumber-js": "^1.13.9",
     "zod": "^3.24.0"
   },
   "devDependencies": {

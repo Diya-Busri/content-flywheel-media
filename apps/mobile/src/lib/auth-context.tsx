@@ -1,15 +1,19 @@
 import {
   editProfileSchema,
   loginSchema,
+  phoneVerificationSchema,
   requestPasswordResetSchema,
   signUpSchema,
   usernameSetupSchema,
+  type CountryCode,
   type EditProfileInput,
   type OwnProfile,
 } from '@feedforward/shared';
 import type { Session, User } from '@supabase/supabase-js';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/mobile';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { getDeviceLanguageCode } from '@/lib/locale';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -19,6 +23,10 @@ type SignUpInput = {
   password: string;
   confirmPassword: string;
   dateOfBirth: string;
+  username: string;
+  countryCode: string;
+  /** Raw national-format digits (no dial code); optional. */
+  phone?: string;
   acceptedGuidelines: boolean;
 };
 
@@ -26,31 +34,55 @@ type SignInInput = { email: string; password: string };
 
 type CreateProfileInput = EditProfileInput & { username: string };
 
+type StartPhoneVerificationInput = { countryCode: string; phone: string };
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
 type AuthContextValue = {
   isConfigured: boolean;
   isLoading: boolean;
   session: Session | null;
   user: User | null;
   profile: OwnProfile | null;
+  /** From auth.users, not profiles — Supabase Auth is the source of truth
+   * for phone/phone verification, per product decision. Null until a phone
+   * has been attached (via startPhoneVerification), regardless of whether
+   * it's confirmed yet. */
+  phone: string | null;
+  /** Non-null only once the attached phone has been confirmed via OTP. */
+  phoneVerifiedAt: string | null;
   signUp: (input: SignUpInput) => Promise<ActionResult>;
   signIn: (input: SignInInput) => Promise<ActionResult>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
-  checkUsernameAvailable: (username: string) => Promise<boolean>;
+  /**
+   * 'unknown' means the check itself failed (network/RPC error) — distinct
+   * from 'taken', so the UI doesn't tell someone their username is taken
+   * when the real problem is that the check couldn't run at all.
+   */
+  checkUsernameAvailable: (username: string) => Promise<'available' | 'taken' | 'unknown'>;
   /**
    * Creates the profiles row in one shot (username + display name + bio +
-   * privacy). This is the single moment `profile` goes from null to
-   * non-null, which is what RootNavigator's Stack.Protected guards use to
-   * leave the onboarding group — so it only fires once onboarding is fully
-   * complete, not right after the username step.
+   * privacy + country/language pulled from sign-up metadata). This is the
+   * single moment `profile` goes from null to non-null, which is what
+   * RootNavigator's Stack.Protected guards use to leave the onboarding
+   * group — so it only fires once onboarding is fully complete.
    */
   createProfile: (input: CreateProfileInput) => Promise<ActionResult>;
   updateProfile: (input: EditProfileInput) => Promise<ActionResult>;
   refreshProfile: () => Promise<void>;
   deleteAccount: (password: string) => Promise<ActionResult>;
+  /**
+   * Attaches a phone number to the *currently authenticated* user and sends
+   * an OTP to it (via supabase.auth.updateUser + Supabase's configured SMS
+   * provider — never a second account, never a phone-primary sign-in).
+   * Safe to call again to resend; the UI is responsible for throttling how
+   * often it does so (see phone-verify.tsx's countdown).
+   */
+  startPhoneVerification: (input: StartPhoneVerificationInput) => Promise<ActionResult>;
+  /** Confirms the OTP sent by startPhoneVerification for `phone`. */
+  verifyPhoneOtp: (phone: string, token: string) => Promise<ActionResult>;
 };
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 function friendlyError(error: unknown, fallback: string): string {
   if (error && typeof error === 'object' && 'message' in error) {
@@ -113,6 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       profile,
+      phone: session?.user.phone ?? null,
+      phoneVerifiedAt: session?.user.phone_confirmed_at ?? null,
 
       async signUp(input) {
         if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
@@ -120,10 +154,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!parsed.success) {
           return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid details.' };
         }
+
+        // Phone is captured but never attached here — attaching a phone is
+        // its own, separately-verified action on an authenticated user
+        // (see startPhoneVerification), never part of email/password
+        // sign-up. It's stashed E.164-normalized so the phone-verify screen
+        // can pre-fill it later without asking twice.
+        let pendingPhone: string | undefined;
+        if (parsed.data.phone && parsed.data.phone.trim().length > 0) {
+          pendingPhone = parsePhoneNumberFromString(
+            parsed.data.phone,
+            parsed.data.countryCode as CountryCode
+          )?.number;
+        }
+
         const { error } = await supabase.auth.signUp({
           email: parsed.data.email,
           password: parsed.data.password,
-          options: { data: { date_of_birth: parsed.data.dateOfBirth } },
+          options: {
+            data: {
+              date_of_birth: parsed.data.dateOfBirth,
+              username: parsed.data.username,
+              country_code: parsed.data.countryCode,
+              preferred_language: getDeviceLanguageCode(),
+              ...(pendingPhone ? { pending_phone: pendingPhone } : {}),
+            },
+          },
         });
         if (error) return { ok: false, error: friendlyError(error, 'Could not create account.') };
         return { ok: true };
@@ -158,13 +214,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
 
       async checkUsernameAvailable(username) {
-        if (!supabase) return false;
+        if (!supabase) return 'unknown';
         const { data, error } = await supabase.rpc('username_available', { check_username: username });
         if (error) {
           console.warn('[auth] username availability check failed:', error.message);
-          return false;
+          return 'unknown';
         }
-        return Boolean(data);
+        return data ? 'available' : 'taken';
       },
 
       async createProfile(input) {
@@ -179,7 +235,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: profileResult.error.issues[0]?.message ?? 'Invalid profile.' };
         }
 
-        const dateOfBirth = (session.user.user_metadata?.date_of_birth as string | undefined) ?? null;
+        // date_of_birth/country_code/preferred_language were all captured
+        // once at sign-up and stashed in user_metadata — not re-asked here.
+        const metadata = session.user.user_metadata ?? {};
+        const dateOfBirth = (metadata.date_of_birth as string | undefined) ?? null;
+        const countryCode = (metadata.country_code as string | undefined) ?? null;
+        const preferredLanguage = (metadata.preferred_language as string | undefined) ?? null;
 
         const { data, error } = await supabase
           .from('profiles')
@@ -190,6 +251,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             bio: profileResult.data.bio ?? null,
             is_private: profileResult.data.isPrivate,
             date_of_birth: dateOfBirth,
+            country_code: countryCode,
+            preferred_language: preferredLanguage,
           })
           .select('*')
           .single();
@@ -251,6 +314,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // check runs.
         await supabase.auth.signOut();
         setProfile(null);
+        return { ok: true };
+      },
+
+      async startPhoneVerification(input) {
+        if (!supabase || !session) return { ok: false, error: 'Not signed in.' };
+        const parsed = phoneVerificationSchema.safeParse(input);
+        if (!parsed.success) {
+          return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid phone number.' };
+        }
+
+        const e164 = parsePhoneNumberFromString(parsed.data.phone, parsed.data.countryCode as CountryCode)
+          ?.number;
+        if (!e164) {
+          return { ok: false, error: 'Enter a valid phone number.' };
+        }
+
+        // Attaches to *this* signed-in user and sends an OTP via whichever
+        // SMS provider is configured in the Supabase dashboard (never
+        // Twilio or any other provider referenced directly here — the app
+        // only ever talks to Supabase Auth). Does not create a session or
+        // a second account: the phone isn't confirmed until verifyPhoneOtp
+        // succeeds.
+        const { error } = await supabase.auth.updateUser({ phone: e164 });
+        if (error) return { ok: false, error: friendlyError(error, 'Could not send verification code.') };
+        return { ok: true };
+      },
+
+      async verifyPhoneOtp(phone, token) {
+        if (!supabase || !session) return { ok: false, error: 'Not signed in.' };
+        const parsedToken = /^\d{6}$/.test(token);
+        if (!parsedToken) return { ok: false, error: 'Enter the 6-digit code.' };
+
+        const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
+        if (error) return { ok: false, error: friendlyError(error, 'Could not verify code.') };
+        // verifyOtp updates the session server-side; onAuthStateChange
+        // picks up the new session (with phone_confirmed_at set)
+        // automatically, no manual refresh needed here.
         return { ok: true };
       },
     }),

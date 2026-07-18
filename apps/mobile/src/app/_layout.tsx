@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="account-settings" options={{ headerShown: true, title: 'Account settings' }} />
         <Stack.Screen name="delete-account" options={{ headerShown: true, title: 'Delete account' }} />
+        <Stack.Screen name="phone-verify" options={{ headerShown: true, title: 'Verify phone' }} />
       </Stack.Protected>
     </Stack>
   );

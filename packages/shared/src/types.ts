@@ -42,3 +42,38 @@ export interface Post {
   caption: string;
   createdAt: string;
 }
+
+export type ConsentSource = 'mobile_signup' | 'web_signup' | 'account_settings';
+
+/**
+ * Matches public.legal_consent_events. Immutable — one row per legal
+ * acceptance event. `marketing_email_opt_in` here is a snapshot of the
+ * user's choice at the moment of *this* event, not their current
+ * preference — see MarketingPreference for that. Never exposed publicly.
+ */
+export interface LegalConsentEvent {
+  id: string;
+  user_id: string;
+  terms_version: string;
+  privacy_version: string;
+  community_guidelines_version: string;
+  accepted_at: string;
+  country_code: string | null;
+  marketing_email_opt_in: boolean;
+  marketing_consent_updated_at: string;
+  source: ConsentSource;
+  created_at: string;
+}
+
+/**
+ * Matches public.marketing_preferences. Mutable — one row per user,
+ * updated in place (e.g. from Account Settings). This is what a future
+ * marketing email provider would query, never legal_consent_events.
+ */
+export interface MarketingPreference {
+  user_id: string;
+  marketing_email_opt_in: boolean;
+  marketing_consent_updated_at: string;
+  source: ConsentSource;
+  created_at: string;
+}

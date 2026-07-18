@@ -16,6 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmailVerificationPending } from '@/components/auth/email-verification-pending';
 import { CountryField } from '@/components/form/country-field';
 import { DateField } from '@/components/form/date-field';
+import { LegalConsentCheckbox } from '@/components/form/legal-consent-checkbox';
+import { MarketingConsentCheckbox } from '@/components/form/marketing-consent-checkbox';
 import { PhoneField } from '@/components/form/phone-field';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { TextField } from '@/components/form/text-field';
@@ -46,7 +48,12 @@ export default function SignUpScreen() {
   // device doesn't reliably report a region.
   const [countryCode, setCountryCode] = useState<CountryCode | null>(() => getDeviceCountryCode());
   const [phone, setPhone] = useState('');
-  const [acceptedGuidelines, setAcceptedGuidelines] = useState(false);
+  // Deliberately separate booleans, both defaulting to false (unticked) —
+  // legal acceptance is required and blocks submission; marketing is
+  // optional and never does. Neither is pre-ticked.
+  const [acceptedLegalTerms, setAcceptedLegalTerms] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [legalError, setLegalError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmationSentAt, setConfirmationSentAt] = useState<number | null>(null);
@@ -99,6 +106,16 @@ export default function SignUpScreen() {
   const canSubmit = usernameAvailability === 'available' || usernameAvailability === 'unknown';
 
   async function handleSubmit() {
+    // Checked here (not just left to the shared schema) so the error shows
+    // right next to the checkbox rather than as a generic form error —
+    // marketing has no equivalent check because it must never block
+    // submission.
+    if (!acceptedLegalTerms) {
+      setLegalError('You must accept the Terms of Service, Privacy Policy and Community Guidelines to continue');
+      return;
+    }
+    setLegalError(null);
+
     if (!countryCode) {
       setFormError('Select a country.');
       return;
@@ -113,7 +130,8 @@ export default function SignUpScreen() {
       username: username.trim(),
       countryCode,
       phone: phone.trim().length > 0 ? phone.trim() : undefined,
-      acceptedGuidelines,
+      acceptedLegalTerms,
+      marketingOptIn,
     });
     setIsSubmitting(false);
 
@@ -206,27 +224,19 @@ export default function SignUpScreen() {
               helperText="Used for account security and verification. It will not be shown publicly."
             />
 
-            <Pressable
-              style={styles.checkboxRow}
-              onPress={() => setAcceptedGuidelines((prev) => !prev)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: acceptedGuidelines }}>
-              <View
-                style={[
-                  styles.checkbox,
-                  {
-                    borderColor: acceptedGuidelines ? theme.accent : theme.border,
-                    backgroundColor: acceptedGuidelines ? theme.accent : 'transparent',
-                  },
-                ]}>
-                {acceptedGuidelines ? (
-                  <Ionicons name="checkmark" size={14} color={theme.accentForeground} />
-                ) : null}
-              </View>
-              <ThemedText type="default" themeColor="textSecondary" style={styles.checkboxLabel}>
-                I agree to the community guidelines
-              </ThemedText>
-            </Pressable>
+            <LegalConsentCheckbox
+              checked={acceptedLegalTerms}
+              onToggle={() => {
+                setAcceptedLegalTerms((prev) => !prev);
+                setLegalError(null);
+              }}
+              error={legalError ?? undefined}
+            />
+
+            <MarketingConsentCheckbox
+              checked={marketingOptIn}
+              onToggle={() => setMarketingOptIn((prev) => !prev)}
+            />
 
             {formError ? (
               <ThemedText type="small" style={styles.error}>
@@ -273,23 +283,6 @@ const styles = StyleSheet.create({
     minHeight: 20,
   },
   usernameStatusText: {
-    flex: 1,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: Spacing.four,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing.two,
-  },
-  checkboxLabel: {
     flex: 1,
   },
   error: {

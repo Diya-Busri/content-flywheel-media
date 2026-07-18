@@ -53,6 +53,12 @@ function RootNavigator() {
         <Stack.Screen name="delete-account" options={{ headerShown: true, title: 'Delete account' }} />
         <Stack.Screen name="phone-verify" options={{ headerShown: true, title: 'Verify phone' }} />
       </Stack.Protected>
+
+      {/* Not wrapped in Stack.Protected: legal documents must be readable
+          before authentication (mid-signup), and modal presentation keeps
+          the underlying screen — e.g. an in-progress sign-up form — mounted
+          and its state intact. */}
+      <Stack.Screen name="legal/[slug]" options={{ headerShown: true, presentation: 'modal' }} />
     </Stack>
   );
 }

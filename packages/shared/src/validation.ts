@@ -57,9 +57,14 @@ export const signUpSchema = z
     // Raw national-format digits (no dial code) — normalized to E.164
     // using `countryCode` before it's ever sent to Supabase.
     phone: z.string().optional(),
-    acceptedGuidelines: z.literal(true, {
-      message: "You must accept the community guidelines to continue",
+    // Combined ToS + Privacy Policy + Community Guidelines acceptance —
+    // deliberately a single required checkbox, separate from marketing.
+    acceptedLegalTerms: z.literal(true, {
+      message: "You must accept the Terms of Service, Privacy Policy and Community Guidelines to continue",
     }),
+    // Never required, never pre-selected, never blocks sign-up — see
+    // superRefine below, which intentionally has no check on this field.
+    marketingOptIn: z.boolean(),
   })
   .superRefine((data, ctx) => {
     if (data.password !== data.confirmPassword) {

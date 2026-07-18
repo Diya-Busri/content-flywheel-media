@@ -1,5 +1,6 @@
 import {
   editProfileSchema,
+  LEGAL_VERSIONS,
   loginSchema,
   phoneVerificationSchema,
   requestPasswordResetSchema,
@@ -7,6 +8,8 @@ import {
   usernameSetupSchema,
   type CountryCode,
   type EditProfileInput,
+  type LegalConsentEvent,
+  type MarketingPreference,
   type OwnProfile,
 } from '@feedforward/shared';
 import type { Session, User } from '@supabase/supabase-js';
@@ -27,7 +30,10 @@ type SignUpInput = {
   countryCode: string;
   /** Raw national-format digits (no dial code); optional. */
   phone?: string;
-  acceptedGuidelines: boolean;
+  /** Combined ToS + Privacy Policy + Community Guidelines acceptance. */
+  acceptedLegalTerms: boolean;
+  /** Always optional, always separate from acceptedLegalTerms. */
+  marketingOptIn: boolean;
 };
 
 type SignInInput = { email: string; password: string };
@@ -51,6 +57,15 @@ type AuthContextValue = {
   phone: string | null;
   /** Non-null only once the attached phone has been confirmed via OTP. */
   phoneVerifiedAt: string | null;
+  /** The most recent legal_consent_events row for this user — immutable,
+   * never re-fetched-and-mutated, only replaced by a fresh row on a new
+   * acceptance event. Null until sign-up completes. */
+  latestLegalConsent: LegalConsentEvent | null;
+  /** Current, mutable marketing_preferences row. Null if no row exists yet
+   * (e.g. the sign-up RPC's best-effort marketing insert failed) — every
+   * read of this should treat null the same as "not opted in", never as
+   * "unknown, assume true". */
+  marketingPreference: MarketingPreference | null;
   signUp: (input: SignUpInput) => Promise<ActionResult>;
   signIn: (input: SignInInput) => Promise<ActionResult>;
   signOut: () => Promise<void>;
@@ -74,6 +89,14 @@ type AuthContextValue = {
   updateProfile: (input: EditProfileInput) => Promise<ActionResult>;
   refreshProfile: () => Promise<void>;
   deleteAccount: (password: string) => Promise<ActionResult>;
+  /**
+   * Updates the user's marketing preference only — never touches
+   * legal_consent_events. Upserts (rather than a strict update) so this
+   * also recovers the case where no marketing_preferences row exists yet
+   * (e.g. sign-up's best-effort insert failed). source is always
+   * 'account_settings' since this is the only place this is called from.
+   */
+  updateMarketingPreference: (optIn: boolean) => Promise<ActionResult>;
   /**
    * Attaches a phone number to the *currently authenticated* user and sends
    * an OTP to it (via supabase.auth.updateUser + Supabase's configured SMS
@@ -104,6 +127,39 @@ async function fetchOwnProfile(userId: string): Promise<OwnProfile | null> {
   return (data as OwnProfile | null) ?? null;
 }
 
+async function fetchLatestLegalConsent(userId: string): Promise<LegalConsentEvent | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('legal_consent_events')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.warn('[auth] failed to load legal consent event:', error.message);
+    return null;
+  }
+  return (data as LegalConsentEvent | null) ?? null;
+}
+
+async function fetchMarketingPreference(userId: string): Promise<MarketingPreference | null> {
+  if (!supabase) return null;
+  // maybeSingle, not single: absence is a real, valid state (e.g. the
+  // sign-up RPC's best-effort marketing insert failed) — every caller
+  // treats a null result as "not opted in", never as an error.
+  const { data, error } = await supabase
+    .from('marketing_preferences')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.warn('[auth] failed to load marketing preference:', error.message);
+    return null;
+  }
+  return (data as MarketingPreference | null) ?? null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   // When Supabase isn't configured there is nothing to wait on, so isLoading
   // starts false — this avoids a setState call in the effect below for that
@@ -111,6 +167,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<OwnProfile | null>(null);
+  const [latestLegalConsent, setLatestLegalConsent] = useState<LegalConsentEvent | null>(null);
+  const [marketingPreference, setMarketingPreference] = useState<MarketingPreference | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -124,9 +182,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
 
       (async () => {
-        const nextProfile = newSession ? await fetchOwnProfile(newSession.user.id) : null;
+        const [nextProfile, nextLegalConsent, nextMarketingPreference] = newSession
+          ? await Promise.all([
+              fetchOwnProfile(newSession.user.id),
+              fetchLatestLegalConsent(newSession.user.id),
+              fetchMarketingPreference(newSession.user.id),
+            ])
+          : [null, null, null];
         if (!isMounted) return;
         setProfile(nextProfile);
+        setLatestLegalConsent(nextLegalConsent);
+        setMarketingPreference(nextMarketingPreference);
         if (!hasResolvedInitialSession) {
           hasResolvedInitialSession = true;
           setIsLoading(false);
@@ -149,6 +215,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       phone: session?.user.phone ?? null,
       phoneVerifiedAt: session?.user.phone_confirmed_at ?? null,
+      latestLegalConsent,
+      marketingPreference,
 
       async signUp(input) {
         if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
@@ -179,6 +247,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               username: parsed.data.username,
               country_code: parsed.data.countryCode,
               preferred_language: getDeviceLanguageCode(),
+              // The exact versions accepted, read from the same constants
+              // the sign-up screen's checkbox and the document screen both
+              // read from — never hardcoded separately. Actually written to
+              // legal_consent_events by createProfile's RPC call below,
+              // once a session exists to insert under.
+              terms_version: LEGAL_VERSIONS.terms,
+              privacy_version: LEGAL_VERSIONS.privacy,
+              community_guidelines_version: LEGAL_VERSIONS.communityGuidelines,
+              marketing_opt_in: parsed.data.marketingOptIn,
               ...(pendingPhone ? { pending_phone: pendingPhone } : {}),
             },
           },
@@ -244,33 +321,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: profileResult.error.issues[0]?.message ?? 'Invalid profile.' };
         }
 
-        // date_of_birth/country_code/preferred_language were all captured
-        // once at sign-up and stashed in user_metadata — not re-asked here.
+        // Everything captured once at sign-up and stashed in
+        // user_metadata — not re-asked here. Falls back to the current
+        // LEGAL_VERSIONS constants only in the defensive case metadata is
+        // somehow missing a version (never expected in normal use, since
+        // signUp always sets these).
         const metadata = session.user.user_metadata ?? {};
         const dateOfBirth = (metadata.date_of_birth as string | undefined) ?? null;
         const countryCode = (metadata.country_code as string | undefined) ?? null;
         const preferredLanguage = (metadata.preferred_language as string | undefined) ?? null;
+        const termsVersion = (metadata.terms_version as string | undefined) ?? LEGAL_VERSIONS.terms;
+        const privacyVersion = (metadata.privacy_version as string | undefined) ?? LEGAL_VERSIONS.privacy;
+        const communityGuidelinesVersion =
+          (metadata.community_guidelines_version as string | undefined) ?? LEGAL_VERSIONS.communityGuidelines;
+        const marketingOptIn = Boolean(metadata.marketing_opt_in);
 
-        const { data, error } = await supabase
-          .from('profiles')
-          .insert({
-            id: session.user.id,
-            username: usernameResult.data.username,
-            display_name: profileResult.data.displayName,
-            bio: profileResult.data.bio ?? null,
-            is_private: profileResult.data.isPrivate,
-            date_of_birth: dateOfBirth,
-            country_code: countryCode,
-            preferred_language: preferredLanguage,
-          })
-          .select('*')
-          .single();
+        // Atomic: profile row + immutable legal_consent_events row commit
+        // together or not at all (security invoker — runs as this user,
+        // so the RLS insert policies on all three tables still apply
+        // exactly as if the client ran each insert itself). Only the
+        // marketing_preferences insert inside the RPC is best-effort; see
+        // the migration's function comment.
+        const { data, error } = await supabase.rpc('create_profile_with_consent', {
+          p_username: usernameResult.data.username,
+          p_display_name: profileResult.data.displayName,
+          p_bio: profileResult.data.bio ?? null,
+          p_is_private: profileResult.data.isPrivate,
+          p_date_of_birth: dateOfBirth,
+          p_country_code: countryCode,
+          p_preferred_language: preferredLanguage,
+          p_terms_version: termsVersion,
+          p_privacy_version: privacyVersion,
+          p_community_guidelines_version: communityGuidelinesVersion,
+          p_marketing_email_opt_in: marketingOptIn,
+          p_source: 'mobile_signup',
+        });
 
         if (error) {
           if (error.code === '23505') return { ok: false, error: 'That username is already taken.' };
           return { ok: false, error: friendlyError(error, 'Could not save profile.') };
         }
-        setProfile(data as OwnProfile);
+
+        const result = data as { profile: OwnProfile; marketing_recorded: boolean } | null;
+        if (!result?.profile) {
+          return { ok: false, error: 'Could not save profile.' };
+        }
+        setProfile(result.profile);
+
+        // Authoritative re-fetch rather than reconstructing state from the
+        // RPC's summary flag — cheap, and correct even in the (rare) case
+        // marketing_recorded came back false.
+        const [nextLegalConsent, nextMarketingPreference] = await Promise.all([
+          fetchLatestLegalConsent(session.user.id),
+          fetchMarketingPreference(session.user.id),
+        ]);
+        setLatestLegalConsent(nextLegalConsent);
+        setMarketingPreference(nextMarketingPreference);
+
         return { ok: true };
       },
 
@@ -320,9 +427,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // The auth.users row is gone server-side now; drop the local session
         // too so no protected screen can flash before the next auth state
-        // check runs.
+        // check runs. legal_consent_events and marketing_preferences rows
+        // are gone too, via their auth.users FK cascade — nothing further
+        // to clean up here beyond local state.
         await supabase.auth.signOut();
         setProfile(null);
+        setLatestLegalConsent(null);
+        setMarketingPreference(null);
+        return { ok: true };
+      },
+
+      async updateMarketingPreference(optIn) {
+        if (!supabase || !session) return { ok: false, error: 'Not signed in.' };
+
+        // Upsert, not a strict update: recovers the case where no
+        // marketing_preferences row exists yet (e.g. sign-up's best-effort
+        // insert failed) rather than erroring on a missing row. Never
+        // touches legal_consent_events.
+        const { data, error } = await supabase
+          .from('marketing_preferences')
+          .upsert(
+            {
+              user_id: session.user.id,
+              marketing_email_opt_in: optIn,
+              marketing_consent_updated_at: new Date().toISOString(),
+              source: 'account_settings',
+            },
+            { onConflict: 'user_id' }
+          )
+          .select('*')
+          .single();
+
+        if (error) return { ok: false, error: friendlyError(error, 'Could not update your preference.') };
+        setMarketingPreference(data as MarketingPreference);
         return { ok: true };
       },
 
@@ -363,7 +500,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       },
     }),
-    [isLoading, session, profile]
+    [isLoading, session, profile, latestLegalConsent, marketingPreference]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

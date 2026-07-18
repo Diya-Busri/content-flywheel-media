@@ -25,19 +25,23 @@ export default function UsernameSetupScreen() {
   const requestId = useRef(0);
 
   useEffect(() => {
-    const trimmed = username.trim();
-    if (trimmed.length === 0) {
-      setAvailability('idle');
-      return;
-    }
-    if (!USERNAME_PATTERN.test(trimmed)) {
-      setAvailability('invalid');
-      return;
-    }
-
-    setAvailability('checking');
+    // All setState calls happen inside the timer callback (deferred), not
+    // directly in the effect body — this doubles as the debounce and keeps
+    // every classification (idle/invalid/checking/available/taken) in one
+    // place instead of splitting sync vs. async classification across effects.
     const thisRequest = ++requestId.current;
     const timer = setTimeout(async () => {
+      const trimmed = username.trim();
+      if (trimmed.length === 0) {
+        setAvailability('idle');
+        return;
+      }
+      if (!USERNAME_PATTERN.test(trimmed)) {
+        setAvailability('invalid');
+        return;
+      }
+
+      setAvailability('checking');
       const isAvailable = await checkUsernameAvailable(trimmed);
       if (requestId.current !== thisRequest) return; // superseded by a newer keystroke
       setAvailability(isAvailable ? 'available' : 'taken');

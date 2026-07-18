@@ -71,15 +71,15 @@ async function fetchOwnProfile(userId: string): Promise<OwnProfile | null> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isLoading, setIsLoading] = useState(true);
+  // When Supabase isn't configured there is nothing to wait on, so isLoading
+  // starts false — this avoids a setState call in the effect below for that
+  // branch (isSupabaseConfigured is a module-level constant, never changes).
+  const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<OwnProfile | null>(null);
 
   useEffect(() => {
-    if (!supabase) {
-      setIsLoading(false);
-      return;
-    }
+    if (!supabase) return;
 
     let isMounted = true;
     let hasResolvedInitialSession = false;

@@ -4,6 +4,7 @@ import {
   requestPasswordResetSchema,
   signUpSchema,
   usernameSetupSchema,
+  type EditProfileInput,
   type OwnProfile,
 } from '@feedforward/shared';
 import type { Session, User } from '@supabase/supabase-js';
@@ -23,7 +24,7 @@ type SignUpInput = {
 
 type SignInInput = { email: string; password: string };
 
-type UpdateProfileInput = { displayName: string; bio?: string; isPrivate: boolean };
+type CreateProfileInput = EditProfileInput & { username: string };
 
 type AuthContextValue = {
   isConfigured: boolean;
@@ -36,8 +37,15 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
   checkUsernameAvailable: (username: string) => Promise<boolean>;
-  claimUsername: (username: string) => Promise<ActionResult>;
-  updateProfile: (input: UpdateProfileInput) => Promise<ActionResult>;
+  /**
+   * Creates the profiles row in one shot (username + display name + bio +
+   * privacy). This is the single moment `profile` goes from null to
+   * non-null, which is what RootNavigator's Stack.Protected guards use to
+   * leave the onboarding group — so it only fires once onboarding is fully
+   * complete, not right after the username step.
+   */
+  createProfile: (input: CreateProfileInput) => Promise<ActionResult>;
+  updateProfile: (input: EditProfileInput) => Promise<ActionResult>;
   refreshProfile: () => Promise<void>;
   deleteAccount: (password: string) => Promise<ActionResult>;
 };
@@ -159,24 +167,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return Boolean(data);
       },
 
-      async claimUsername(username) {
+      async createProfile(input) {
         if (!supabase || !session) return { ok: false, error: 'Not signed in.' };
-        const parsed = usernameSetupSchema.safeParse({ username });
-        if (!parsed.success) {
-          return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid username.' };
+
+        const usernameResult = usernameSetupSchema.safeParse({ username: input.username });
+        if (!usernameResult.success) {
+          return { ok: false, error: usernameResult.error.issues[0]?.message ?? 'Invalid username.' };
+        }
+        const profileResult = editProfileSchema.safeParse(input);
+        if (!profileResult.success) {
+          return { ok: false, error: profileResult.error.issues[0]?.message ?? 'Invalid profile.' };
         }
 
         const dateOfBirth = (session.user.user_metadata?.date_of_birth as string | undefined) ?? null;
 
         const { data, error } = await supabase
           .from('profiles')
-          .insert({ id: session.user.id, username: parsed.data.username, date_of_birth: dateOfBirth })
+          .insert({
+            id: session.user.id,
+            username: usernameResult.data.username,
+            display_name: profileResult.data.displayName,
+            bio: profileResult.data.bio ?? null,
+            is_private: profileResult.data.isPrivate,
+            date_of_birth: dateOfBirth,
+          })
           .select('*')
           .single();
 
         if (error) {
           if (error.code === '23505') return { ok: false, error: 'That username is already taken.' };
-          return { ok: false, error: friendlyError(error, 'Could not save username.') };
+          return { ok: false, error: friendlyError(error, 'Could not save profile.') };
         }
         setProfile(data as OwnProfile);
         return { ok: true };

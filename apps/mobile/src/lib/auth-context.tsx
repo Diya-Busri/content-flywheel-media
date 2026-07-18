@@ -55,6 +55,8 @@ type AuthContextValue = {
   signIn: (input: SignInInput) => Promise<ActionResult>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
+  /** Resends the sign-up confirmation email (not password reset). */
+  resendConfirmationEmail: (email: string) => Promise<ActionResult>;
   /**
    * 'unknown' means the check itself failed (network/RPC error) — distinct
    * from 'taken', so the UI doesn't tell someone their username is taken
@@ -210,6 +212,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email);
         if (error) return { ok: false, error: friendlyError(error, 'Could not send reset email.') };
+        return { ok: true };
+      },
+
+      async resendConfirmationEmail(email) {
+        if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+        const { error } = await supabase.auth.resend({ type: 'signup', email });
+        if (error) return { ok: false, error: friendlyError(error, 'Could not resend the email.') };
         return { ok: true };
       },
 

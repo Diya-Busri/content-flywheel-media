@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EmailVerificationPending } from '@/components/auth/email-verification-pending';
 import { CountryField } from '@/components/form/country-field';
 import { DateField } from '@/components/form/date-field';
 import { PhoneField } from '@/components/form/phone-field';
@@ -48,7 +49,7 @@ export default function SignUpScreen() {
   const [acceptedGuidelines, setAcceptedGuidelines] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmationSent, setConfirmationSent] = useState(false);
+  const [confirmationSentAt, setConfirmationSentAt] = useState<number | null>(null);
 
   useEffect(() => {
     // All setState calls happen inside the timer callback (deferred), not
@@ -120,26 +121,17 @@ export default function SignUpScreen() {
       setFormError(result.error);
       return;
     }
-    setConfirmationSent(true);
+    setConfirmationSentAt(Date.now());
   }
 
-  if (confirmationSent) {
+  if (confirmationSentAt) {
     return (
-      <ThemedView style={styles.flex}>
-        <SafeAreaView style={styles.flex}>
-          <View style={styles.confirmContent}>
-            <Ionicons name="mail-outline" size={40} color={theme.accent} />
-            <ThemedText type="subtitle" style={styles.confirmTitle}>
-              Check your email
-            </ThemedText>
-            <ThemedText type="default" themeColor="textSecondary" style={styles.confirmBody}>
-              We sent a confirmation link to {email.trim()}. Once you confirm, come back and log
-              in.
-            </ThemedText>
-            <PrimaryButton label="Back to log in" onPress={() => router.replace('/(auth)/log-in')} />
-          </View>
-        </SafeAreaView>
-      </ThemedView>
+      <EmailVerificationPending
+        email={email.trim()}
+        password={password}
+        sentAt={confirmationSentAt}
+        onChangeEmail={() => setConfirmationSentAt(null)}
+      />
     );
   }
 
@@ -308,19 +300,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     marginTop: Spacing.four,
-  },
-  confirmContent: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  confirmTitle: {
-    fontSize: 22,
-  },
-  confirmBody: {
-    textAlign: 'center',
-    marginBottom: Spacing.two,
   },
 });

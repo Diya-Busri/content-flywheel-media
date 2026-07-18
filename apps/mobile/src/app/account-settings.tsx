@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LEGAL_VERSIONS } from '@feedforward/shared';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
@@ -12,7 +14,19 @@ import { useAuth } from '@/lib/auth-context';
 
 export default function AccountSettingsScreen() {
   const theme = useTheme();
-  const { session, phone, phoneVerifiedAt, signOut } = useAuth();
+  const {
+    session,
+    phone,
+    phoneVerifiedAt,
+    latestLegalConsent,
+    marketingPreference,
+    updateMarketingPreference,
+    signOut,
+  } = useAuth();
+
+  const [isSavingMarketing, setIsSavingMarketing] = useState(false);
+  const [marketingError, setMarketingError] = useState<string | null>(null);
+  const [marketingSaved, setMarketingSaved] = useState(false);
 
   async function handleLogOut() {
     await signOut();
@@ -20,6 +34,24 @@ export default function AccountSettingsScreen() {
   }
 
   const phoneStatus = phone ? (phoneVerifiedAt ? 'verified' : 'unverified') : 'none';
+  const emailVerified = Boolean(session?.user.email_confirmed_at);
+
+  // Absence of a marketing_preferences row (e.g. sign-up's best-effort
+  // insert failed) reads as "not opted in" here — never defaults to true.
+  const marketingOptedIn = marketingPreference?.marketing_email_opt_in ?? false;
+
+  async function handleMarketingToggle(nextValue: boolean) {
+    setMarketingError(null);
+    setMarketingSaved(false);
+    setIsSavingMarketing(true);
+    const result = await updateMarketingPreference(nextValue);
+    setIsSavingMarketing(false);
+    if (!result.ok) {
+      setMarketingError(result.error);
+      return;
+    }
+    setMarketingSaved(true);
+  }
 
   return (
     <ThemedView style={styles.flex}>
@@ -35,35 +67,115 @@ export default function AccountSettingsScreen() {
               </ThemedText>
               <ThemedText type="default">{session?.user.email}</ThemedText>
             </View>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Legal and communications
+            </ThemedText>
+
+            <Pressable
+              onPress={() => router.push('/legal/terms-of-service')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Terms of Service</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/legal/privacy-policy')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, styles.stackedRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Privacy Policy</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/legal/community-guidelines')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, styles.stackedRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Community Guidelines</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+
+            {latestLegalConsent ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.acceptanceInfo}>
+                Accepted Terms v{latestLegalConsent.terms_version}, Privacy v
+                {latestLegalConsent.privacy_version}, Community Guidelines v
+                {latestLegalConsent.community_guidelines_version} on{' '}
+                {new Date(latestLegalConsent.accepted_at).toLocaleDateString()}
+              </ThemedText>
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.acceptanceInfo}>
+                Current draft versions: Terms v{LEGAL_VERSIONS.terms}, Privacy v{LEGAL_VERSIONS.privacy},
+                Community Guidelines v{LEGAL_VERSIONS.communityGuidelines}
+              </ThemedText>
+            )}
+
+            <View style={[styles.row, styles.stackedRow, styles.verificationRow, { borderColor: theme.border }]}>
+              <ThemedText type="default" themeColor="textSecondary">
+                Email verified
+              </ThemedText>
+              <Ionicons
+                name={emailVerified ? 'checkmark-circle' : 'close-circle'}
+                size={18}
+                color={emailVerified ? theme.accent : '#FF6B6B'}
+              />
+            </View>
 
             <Pressable
               onPress={() => router.push('/phone-verify')}
               accessibilityRole="button"
-              style={[styles.row, styles.phoneRow, { borderColor: theme.border }]}>
+              style={[styles.row, styles.linkRow, styles.stackedRow, { borderColor: theme.border }]}>
               <ThemedText type="default" themeColor="textSecondary">
-                Phone
+                Phone verified
               </ThemedText>
               <View style={styles.phoneValue}>
                 {phoneStatus === 'verified' ? (
-                  <>
-                    <ThemedText type="default">{phone}</ThemedText>
-                    <Ionicons name="checkmark-circle" size={16} color={theme.accent} />
-                  </>
+                  <Ionicons name="checkmark-circle" size={18} color={theme.accent} />
                 ) : phoneStatus === 'unverified' ? (
-                  <>
-                    <ThemedText type="default">{phone}</ThemedText>
-                    <ThemedText type="small" style={{ color: '#FF6B6B' }}>
-                      Not verified
-                    </ThemedText>
-                  </>
+                  <ThemedText type="small" style={{ color: '#FF6B6B' }}>
+                    Not verified
+                  </ThemedText>
                 ) : (
-                  <ThemedText type="default" themeColor="textSecondary">
+                  <ThemedText type="small" themeColor="textSecondary">
                     Not added
                   </ThemedText>
                 )}
                 <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
               </View>
             </Pressable>
+
+            <View style={[styles.marketingRow, styles.stackedRow, { borderColor: theme.border }]}>
+              <View style={styles.marketingCopy}>
+                <ThemedText type="default">Marketing emails</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Product updates, creator tips, feature announcements, events and opportunities.
+                </ThemedText>
+                {marketingPreference ? (
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.marketingTimestamp}>
+                    Last updated {new Date(marketingPreference.marketing_consent_updated_at).toLocaleDateString()}
+                  </ThemedText>
+                ) : null}
+              </View>
+              {isSavingMarketing ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                <Switch
+                  value={marketingOptedIn}
+                  onValueChange={handleMarketingToggle}
+                  trackColor={{ true: theme.accent, false: theme.border }}
+                  thumbColor="#FFFFFF"
+                />
+              )}
+            </View>
+            {marketingError ? (
+              <ThemedText type="small" style={styles.error}>
+                {marketingError}
+              </ThemedText>
+            ) : marketingSaved ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.acceptanceInfo}>
+                Preference saved.
+              </ThemedText>
+            ) : null}
           </View>
 
           <PrimaryButton label="Log out" variant="secondary" onPress={handleLogOut} />
@@ -104,14 +216,42 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: Spacing.three,
   },
-  phoneRow: {
+  linkRow: {
+    alignItems: 'center',
+  },
+  stackedRow: {
     marginTop: Spacing.two,
+  },
+  verificationRow: {
     alignItems: 'center',
   },
   phoneValue: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
+  },
+  acceptanceInfo: {
+    marginTop: Spacing.two,
+  },
+  marketingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+  },
+  marketingCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  marketingTimestamp: {
+    marginTop: Spacing.one,
+  },
+  error: {
+    color: '#FF6B6B',
+    marginTop: Spacing.two,
   },
   deleteRow: {
     flexDirection: 'row',

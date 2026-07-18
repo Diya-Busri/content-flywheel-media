@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { getLegalDocument } from '@feedforward/shared';
+import { getLegalDocument, LEGAL_ENTITY_INFO } from '@feedforward/shared';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -71,6 +71,10 @@ export default function LegalDocumentScreen() {
                 </ThemedText>
               </View>
             ))}
+
+            <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
+              {LEGAL_ENTITY_INFO.copyright} · {LEGAL_ENTITY_INFO.website}
+            </ThemedText>
           </ScrollView>
         )}
       </SafeAreaView>
@@ -121,5 +125,9 @@ const styles = StyleSheet.create({
   },
   sectionBody: {
     lineHeight: 22,
+  },
+  footer: {
+    marginTop: Spacing.two,
+    textAlign: 'center',
   },
 });

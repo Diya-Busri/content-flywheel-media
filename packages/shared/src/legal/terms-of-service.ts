@@ -25,7 +25,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       heading: 'Acceptable use',
-      body: 'You agree to use Feed Forward only for lawful purposes and in line with our Community Guidelines. You must not attempt to interfere with the operation of the service, circumvent security measures, scrape or harvest data without permission, or use the service to violate the rights of others.',
+      body: 'You agree to use Feed Forward only for lawful purposes and in line with our Community Guidelines. You must not attempt to interfere with the operation of Feed Forward, circumvent security measures, scrape or harvest data without permission, or use Feed Forward to violate the rights of others.',
     },
     {
       heading: 'User-generated content',
@@ -33,7 +33,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       heading: 'Content ownership and platform licence',
-      body: 'By posting User Content, you grant Feed Forward a non-exclusive, worldwide, royalty-free licence to host, store, reproduce, adapt, publish, and display that content solely for the purpose of operating, promoting, and improving the service. This licence ends when you delete the content or your account, except where content has already been shared by other users or must be retained for legal, safety, or backup purposes.',
+      body: 'By posting User Content, you grant Feed Forward a non-exclusive, worldwide, royalty-free licence to host, store, reproduce, adapt, publish, and display that content solely for the purpose of operating, promoting, and improving Feed Forward. This licence ends when you delete the content or your account, except where content has already been shared by other users or must be retained for legal, safety, or backup purposes.',
     },
     {
       heading: 'Suspension and termination',
@@ -45,7 +45,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       heading: 'Disclaimers and limitation of liability',
-      body: 'Feed Forward is provided "as is" and "as available" without warranties of any kind, express or implied. [Placeholder: jurisdiction-specific disclaimer and limitation-of-liability language must be drafted by qualified legal counsel — enforceability of generic limitation language varies significantly by country and cannot be finalised here.]',
+      body: 'Feed Forward is provided "as is" and "as available" by Content Flywheel, without warranties of any kind, express or implied. [Placeholder: jurisdiction-specific disclaimer and limitation-of-liability language must be drafted by qualified legal counsel — enforceability of generic limitation language varies significantly by country and cannot be finalised here.]',
     },
     {
       heading: 'Governing law',
@@ -53,7 +53,7 @@ export const TERMS_OF_SERVICE: LegalDocument = {
     },
     {
       heading: 'Contact information',
-      body: '[Placeholder: legal entity name, registered address, and contact email will be confirmed before public launch.]',
+      body: 'Feed Forward is developed and operated by Content Flywheel. General information is available at feedforward.app. [Placeholder: our registered legal entity name, registered office address, and a dedicated contact email will be confirmed before public launch.]',
     },
   ],
 };

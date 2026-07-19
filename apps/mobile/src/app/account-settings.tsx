@@ -11,6 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { useGoals } from '@/lib/goal-context';
 
 export default function AccountSettingsScreen() {
   const theme = useTheme();
@@ -23,10 +24,24 @@ export default function AccountSettingsScreen() {
     updateMarketingPreference,
     signOut,
   } = useAuth();
+  const { contentAnalysisConsent, updateContentAnalysisConsent } = useGoals();
 
   const [isSavingMarketing, setIsSavingMarketing] = useState(false);
   const [marketingError, setMarketingError] = useState<string | null>(null);
   const [marketingSaved, setMarketingSaved] = useState(false);
+
+  const [isSavingContentAnalysis, setIsSavingContentAnalysis] = useState(false);
+  const [contentAnalysisError, setContentAnalysisError] = useState<string | null>(null);
+
+  async function handleContentAnalysisToggle(nextValue: boolean) {
+    setContentAnalysisError(null);
+    setIsSavingContentAnalysis(true);
+    const result = await updateContentAnalysisConsent(nextValue);
+    setIsSavingContentAnalysis(false);
+    if (!result.ok) {
+      setContentAnalysisError(result.error);
+    }
+  }
 
   async function handleLogOut() {
     await signOut();
@@ -67,6 +82,45 @@ export default function AccountSettingsScreen() {
               </ThemedText>
               <ThemedText type="default">{session?.user.email}</ThemedText>
             </View>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Goals & personalisation
+            </ThemedText>
+
+            <Pressable
+              onPress={() => router.push('/goal-details')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Your goals</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+
+            <View style={[styles.marketingRow, styles.stackedRow, { borderColor: theme.border }]}>
+              <View style={styles.marketingCopy}>
+                <ThemedText type="default">Personalise using my content</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Lets Zolop consider what you post when suggesting people, content or next steps. Off by
+                  default — you can turn this off again at any time.
+                </ThemedText>
+              </View>
+              {isSavingContentAnalysis ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                <Switch
+                  value={contentAnalysisConsent}
+                  onValueChange={handleContentAnalysisToggle}
+                  trackColor={{ true: theme.accent, false: theme.border }}
+                  thumbColor="#FFFFFF"
+                />
+              )}
+            </View>
+            {contentAnalysisError ? (
+              <ThemedText type="small" style={styles.error}>
+                {contentAnalysisError}
+              </ThemedText>
+            ) : null}
           </View>
 
           <View style={styles.section}>
@@ -117,7 +171,7 @@ export default function AccountSettingsScreen() {
               <Ionicons
                 name={emailVerified ? 'checkmark-circle' : 'close-circle'}
                 size={18}
-                color={emailVerified ? theme.accent : '#FF6B6B'}
+                color={emailVerified ? theme.success : '#FF6B6B'}
               />
             </View>
 
@@ -130,7 +184,7 @@ export default function AccountSettingsScreen() {
               </ThemedText>
               <View style={styles.phoneValue}>
                 {phoneStatus === 'verified' ? (
-                  <Ionicons name="checkmark-circle" size={18} color={theme.accent} />
+                  <Ionicons name="checkmark-circle" size={18} color={theme.success} />
                 ) : phoneStatus === 'unverified' ? (
                   <ThemedText type="small" style={{ color: '#FF6B6B' }}>
                     Not verified

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,15 +11,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 
 const RESEND_COOLDOWN_SECONDS = 30;
-
-function isMailinatorEmail(email: string): boolean {
-  return email.trim().toLowerCase().split('@')[1] === 'mailinator.com';
-}
-
-function getMailinatorInboxUrl(email: string): string {
-  const inbox = email.trim().split('@')[0];
-  return `https://www.mailinator.com/v4/public/inboxes.jsp?to=${encodeURIComponent(inbox)}`;
-}
 
 type EmailVerificationPendingProps = {
   email: string;
@@ -99,10 +89,6 @@ export function EmailVerificationPending({ email, password, sentAt, onChangeEmai
     setCooldownEndsAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
   }
 
-  function handleOpenMailinator() {
-    Linking.openURL(getMailinatorInboxUrl(email));
-  }
-
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
@@ -117,15 +103,6 @@ export function EmailVerificationPending({ email, password, sentAt, onChangeEmai
           <ThemedText type="smallBold" style={styles.email}>
             {email}
           </ThemedText>
-
-          {__DEV__ && isMailinatorEmail(email) ? (
-            <Pressable onPress={handleOpenMailinator} style={styles.mailinatorLink} accessibilityRole="link">
-              <Ionicons name="open-outline" size={14} color={theme.accent} />
-              <ThemedText type="small" style={{ color: theme.accent }}>
-                Open Mailinator inbox
-              </ThemedText>
-            </Pressable>
-          ) : null}
 
           <View style={styles.actions}>
             {checkError ? (
@@ -194,12 +171,6 @@ const styles = StyleSheet.create({
   email: {
     marginTop: Spacing.one,
     textAlign: 'center',
-  },
-  mailinatorLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginTop: Spacing.three,
   },
   actions: {
     marginTop: Spacing.five,

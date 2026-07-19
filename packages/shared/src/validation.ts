@@ -2,6 +2,16 @@ import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js/mobile";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "./countries";
+import {
+  GOAL_STAGES,
+  GOAL_STATUSES,
+  MEMORY_CATEGORIES,
+  SCALAR_MEMORY_CATEGORIES,
+  isKnownBudgetRangeSlug,
+  isKnownGoalTypeSlug,
+  isKnownIntentTypeSlug,
+  isKnownObstacleTagSlug,
+} from "./goals";
 
 export const usernameSchema = z
   .string()
@@ -12,6 +22,8 @@ export const usernameSchema = z
 export const displayNameSchema = z.string().min(1, "Display name is required").max(50);
 
 export const bioSchema = z.string().max(160).optional();
+
+export const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
 export const postFormatSchema = z.enum(["video", "photo", "carousel", "text"]);
 
@@ -49,7 +61,7 @@ export const preferredLanguageSchema = z
 export const signUpSchema = z
   .object({
     email: z.string().email("Enter a valid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    password: passwordSchema,
     confirmPassword: z.string(),
     dateOfBirth: dateOfBirthSchema,
     username: usernameSchema,
@@ -120,6 +132,20 @@ export const requestPasswordResetSchema = z.object({
   email: z.string().email("Enter a valid email address"),
 });
 
+// Used by the reset-password screen reached via a recovery email link —
+// requires an already-established recovery session (see the deep-link
+// handling in apps/mobile/src/lib), not a separate email/token field.
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({ code: "custom", message: "Passwords do not match", path: ["confirmPassword"] });
+    }
+  });
+
 export const usernameSetupSchema = z.object({
   username: usernameSchema,
 });
@@ -137,9 +163,102 @@ export const createPostSchema = z.object({
   caption: postCaptionSchema,
 });
 
+// Goal model ------------------------------------------------------------
+
+export const goalStatusSchema = z.enum(GOAL_STATUSES);
+export const goalStageSchema = z.enum(GOAL_STAGES);
+
+export const userGoalInputSchema = z
+  .object({
+    goalTypeSlug: z.string().nullable().optional(),
+    customLabel: z.string().max(80).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasType = Boolean(data.goalTypeSlug);
+    const hasLabel = Boolean(data.customLabel?.trim());
+    if (!hasType && !hasLabel) {
+      ctx.addIssue({ code: "custom", message: "Choose a goal or describe your own", path: ["customLabel"] });
+    }
+    if (hasType && !isKnownGoalTypeSlug(data.goalTypeSlug as string)) {
+      ctx.addIssue({ code: "custom", message: "Unknown goal type", path: ["goalTypeSlug"] });
+    }
+  });
+
+export const obstacleInputSchema = z
+  .object({
+    userGoalId: z.string(),
+    tagSlug: z.string().nullable().optional(),
+    note: z.string().max(280).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasTag = Boolean(data.tagSlug);
+    const hasNote = Boolean(data.note?.trim());
+    if (!hasTag && !hasNote) {
+      ctx.addIssue({ code: "custom", message: "Choose a tag or describe the obstacle", path: ["note"] });
+    }
+    if (hasTag && !isKnownObstacleTagSlug(data.tagSlug as string)) {
+      ctx.addIssue({ code: "custom", message: "Unknown obstacle tag", path: ["tagSlug"] });
+    }
+  });
+
+export const intentInputSchema = z
+  .object({
+    userGoalId: z.string().nullable().optional(),
+    intentSlug: z.string().nullable().optional(),
+    customText: z.string().max(140).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasSlug = Boolean(data.intentSlug);
+    const hasText = Boolean(data.customText?.trim());
+    if (!hasSlug && !hasText) {
+      ctx.addIssue({ code: "custom", message: "Choose an option or describe what you need", path: ["customText"] });
+    }
+    if (hasSlug && !isKnownIntentTypeSlug(data.intentSlug as string)) {
+      ctx.addIssue({ code: "custom", message: "Unknown intent", path: ["intentSlug"] });
+    }
+  });
+
+// Structured user memory --------------------------------------------------
+
+export const memoryCategorySchema = z.enum(MEMORY_CATEGORIES);
+
+export const budgetRangeSchema = z.string().refine(isKnownBudgetRangeSlug, "Select a budget range");
+
+export const memoryEntryInputSchema = z
+  .object({
+    category: memoryCategorySchema,
+    key: z.string().min(1).max(60),
+    value: z.string().min(1).max(280),
+  })
+  .superRefine((data, ctx) => {
+    const isScalar = (SCALAR_MEMORY_CATEGORIES as readonly string[]).includes(data.category);
+    if (isScalar && data.key !== data.category) {
+      ctx.addIssue({
+        code: "custom",
+        message: "This field's key must match its category",
+        path: ["key"],
+      });
+    }
+    if (data.category === "budget_range" && !isKnownBudgetRangeSlug(data.value)) {
+      ctx.addIssue({ code: "custom", message: "Select a budget range", path: ["value"] });
+    }
+  });
+
+// Consent ------------------------------------------------------------------
+
+export const contentAnalysisConsentInputSchema = z.object({
+  granted: z.boolean(),
+});
+
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PhoneVerificationInput = z.infer<typeof phoneVerificationSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type UsernameSetupInput = z.infer<typeof usernameSetupSchema>;
 export type EditProfileInput = z.infer<typeof editProfileSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type UserGoalInput = z.infer<typeof userGoalInputSchema>;
+export type ObstacleInput = z.infer<typeof obstacleInputSchema>;
+export type IntentInput = z.infer<typeof intentInputSchema>;
+export type MemoryEntryInput = z.infer<typeof memoryEntryInputSchema>;
+export type ContentAnalysisConsentInput = z.infer<typeof contentAnalysisConsentInputSchema>;

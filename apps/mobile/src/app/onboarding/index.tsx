@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,6 +19,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { useGoals } from '@/lib/goal-context';
 
 const USERNAME_PATTERN = /^[a-z0-9._]{3,24}$/i;
 const USERNAME_TAKEN_ERROR = 'That username is already taken.';
@@ -26,7 +28,20 @@ type UsernameAvailability = 'idle' | 'checking' | 'available' | 'taken' | 'inval
 
 export default function ProfileSetupScreen() {
   const theme = useTheme();
-  const { session, createProfile, checkUsernameAvailable } = useAuth();
+  const { session, profile, createProfile, checkUsernameAvailable } = useAuth();
+  const { focusGoal, isLoading: goalsLoading } = useGoals();
+
+  // Handles resuming mid-flow: if the app was closed after profile
+  // creation, land on whichever onboarding step is still outstanding
+  // instead of re-showing profile setup (which would fail — the profile
+  // already exists). Waits for goals to finish loading first, otherwise a
+  // user who already picked a goal would be sent back to the goal picker
+  // (and could end up creating a second goal) while that data is still in
+  // flight.
+  useEffect(() => {
+    if (!profile || goalsLoading) return;
+    router.replace(focusGoal ? '/onboarding/intent' : '/onboarding/goal');
+  }, [profile, focusGoal, goalsLoading]);
 
   // Chosen and format/availability-checked at sign-up already — shown
   // read-only by default. The rare case where someone else claims it in
@@ -84,7 +99,9 @@ export default function ProfileSetupScreen() {
       }
       setFormError(result.error);
     }
-    // On success, RootNavigator reacts to the new profile automatically.
+    // On success, the effect above reacts to the new `profile` value and
+    // navigates onward (to /onboarding/goal, since no goal exists yet at
+    // this point).
   }
 
   const canFinish = !usernameConflict || usernameAvailability === 'available';

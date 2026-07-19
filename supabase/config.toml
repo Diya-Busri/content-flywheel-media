@@ -155,12 +155,35 @@ max_indexes = 5
 [auth]
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-# in emails.
-site_url = "http://127.0.0.1:3000"
+# in emails. No auth call in this codebase passes an explicit redirectTo/
+# emailRedirectTo (confirmed by auditing every supabase.auth.* call site) —
+# every email link falls back to this single value, so it's both "the local
+# test target" and "the eventual production default", never both at once.
+#
+# Set to the LOCAL value deliberately, for the upcoming end-to-end test:
+# confirmation/reset emails need to link back to the running local
+# Expo-web dev server (port 8082 — the real auth screens live in
+# apps/mobile, not the Next.js apps/web prototype, which has no auth UI at
+# all) so the flow is actually testable. Before real production launch this
+# must be flipped to https://zolop.co.uk in the Dashboard — that's a
+# separate, later manual step, not done here.
+site_url = "http://localhost:8082"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# No callback path (e.g. /auth/callback, /reset-password) exists anywhere in
+# the app to preserve — confirmed by listing every route file and by
+# detectSessionInUrl: false in apps/mobile/src/lib/supabase.ts, which means
+# the app doesn't parse an incoming redirect URL at all today. Bare origins
+# with wildcards, not specific paths. Production origins are allow-listed
+# here now (so they're ready to become site_url later) without being the
+# active default yet.
+additional_redirect_urls = [
+  "http://localhost:8082/**",
+  "https://zolop.co.uk/**",
+  "https://www.zolop.co.uk/**",
+  "zolop://**",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -196,7 +219,11 @@ password_requirements = ""
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-email_sent = 2
+# 2 is Supabase's built-in-test-service default (see the Phase 0 SMTP audit —
+# this is what caused "email rate limit exceeded" during earlier manual
+# testing). Raised now that custom SMTP is configured; tune further against
+# your actual Resend plan's sending limits.
+email_sent = 30
 # Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
 sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -233,15 +260,21 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Production SMTP: Resend, on the verified zolop.co.uk domain. The password
+# is never a literal value here — it's resolved from the environment at
+# `supabase config push` time (or set directly in the Dashboard instead; see
+# the note in the PR/commit that introduced this — a full `config push`
+# would also push unrelated [auth] fields below that haven't been
+# reconciled with the live project yet, so the Dashboard path is preferred
+# for this specific change).
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 587
+user = "resend"
+pass = "env(SUPABASE_AUTH_SMTP_PASSWORD)"
+admin_email = "no-reply@zolop.co.uk"
+sender_name = "Zolop"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

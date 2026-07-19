@@ -146,6 +146,22 @@ export const resetPasswordSchema = z
     }
   });
 
+// Used by the change-email screen (a signed-in user only — unrelated to
+// sign-up's email field). Requires confirmation the same way
+// resetPasswordSchema requires confirming a new password, since a typo in
+// an email address is otherwise silently unrecoverable — the confirmation
+// link goes to whatever was typed, not what was intended.
+export const changeEmailSchema = z
+  .object({
+    email: z.string().email("Enter a valid email address"),
+    confirmEmail: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.email !== data.confirmEmail) {
+      ctx.addIssue({ code: "custom", message: "Email addresses do not match", path: ["confirmEmail"] });
+    }
+  });
+
 export const usernameSetupSchema = z.object({
   username: usernameSchema,
 });
@@ -254,6 +270,7 @@ export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PhoneVerificationInput = z.infer<typeof phoneVerificationSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type UsernameSetupInput = z.infer<typeof usernameSetupSchema>;
 export type EditProfileInput = z.infer<typeof editProfileSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LEGAL_VERSIONS } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
@@ -22,6 +22,7 @@ export default function AccountSettingsScreen() {
     latestLegalConsent,
     marketingPreference,
     updateMarketingPreference,
+    resendConfirmationEmail,
     signOut,
   } = useAuth();
   const { contentAnalysisConsent, updateContentAnalysisConsent } = useGoals();
@@ -33,6 +34,13 @@ export default function AccountSettingsScreen() {
   const [isSavingContentAnalysis, setIsSavingContentAnalysis] = useState(false);
   const [contentAnalysisError, setContentAnalysisError] = useState<string | null>(null);
 
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [verificationResendError, setVerificationResendError] = useState<string | null>(null);
+  const [verificationResendSent, setVerificationResendSent] = useState(false);
+
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
   async function handleContentAnalysisToggle(nextValue: boolean) {
     setContentAnalysisError(null);
     setIsSavingContentAnalysis(true);
@@ -43,13 +51,62 @@ export default function AccountSettingsScreen() {
     }
   }
 
-  async function handleLogOut() {
-    await signOut();
-    // RootNavigator reacts to the cleared session and routes to (auth).
+  async function handleResendVerification() {
+    const email = session?.user.email;
+    if (!email) return;
+    setVerificationResendError(null);
+    setVerificationResendSent(false);
+    setIsResendingVerification(true);
+    const result = await resendConfirmationEmail(email);
+    setIsResendingVerification(false);
+    if (!result.ok) {
+      setVerificationResendError(result.error);
+      return;
+    }
+    setVerificationResendSent(true);
+  }
+
+  async function handleSignOut() {
+    // Guards re-entrancy directly, not just via the button's disabled prop
+    // — belt-and-suspenders against a second tap landing before the first
+    // re-render disables it.
+    if (isSigningOut) return;
+    setSignOutError(null);
+    setIsSigningOut(true);
+    const result = await signOut();
+    setIsSigningOut(false);
+    if (!result.ok) {
+      setSignOutError(result.error);
+      return;
+    }
+    // RootNavigator also reacts to the cleared session and routes to
+    // (auth) on its own — this just aims that landing at the log-in form
+    // specifically, rather than the (auth) group's welcome screen. Safe
+    // either way: if this fires before Stack.Protected's guard has
+    // flipped, it's a no-op and the declarative routing still applies.
+    router.replace('/(auth)/log-in');
+  }
+
+  function handleSignOutPress() {
+    // react-native-web's Alert.alert is a documented no-op (it has no
+    // native browser dialog to call through to) — confirmed by reading
+    // react-native-web's own source, not an assumption. window.confirm is
+    // the correct web equivalent; native platforms get the real Alert.
+    if (Platform.OS === 'web') {
+      if (window.confirm('Sign out? You can log back in at any time.')) {
+        handleSignOut();
+      }
+      return;
+    }
+    Alert.alert('Sign out?', 'You can log back in at any time.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: handleSignOut },
+    ]);
   }
 
   const phoneStatus = phone ? (phoneVerifiedAt ? 'verified' : 'unverified') : 'none';
   const emailVerified = Boolean(session?.user.email_confirmed_at);
+  const pendingNewEmail = session?.user.new_email ?? null;
 
   // Absence of a marketing_preferences row (e.g. sign-up's best-effort
   // insert failed) reads as "not opted in" here — never defaults to true.
@@ -71,7 +128,7 @@ export default function AccountSettingsScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
-        <View style={styles.content}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.section}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
               Account
@@ -82,6 +139,100 @@ export default function AccountSettingsScreen() {
               </ThemedText>
               <ThemedText type="default">{session?.user.email}</ThemedText>
             </View>
+
+            <View style={[styles.row, styles.stackedRow, styles.verificationRow, { borderColor: theme.border }]}>
+              <ThemedText type="default" themeColor="textSecondary">
+                Email verification
+              </ThemedText>
+              <View style={styles.phoneValue}>
+                <Ionicons
+                  name={emailVerified ? 'checkmark-circle' : 'close-circle'}
+                  size={18}
+                  color={emailVerified ? theme.success : '#FF6B6B'}
+                />
+                <ThemedText type="small" style={{ color: emailVerified ? theme.success : '#FF6B6B' }}>
+                  {emailVerified ? 'Verified' : 'Not verified'}
+                </ThemedText>
+              </View>
+            </View>
+            {!emailVerified ? (
+              <Pressable
+                onPress={handleResendVerification}
+                disabled={isResendingVerification}
+                style={styles.secondaryRow}
+                accessibilityRole="button">
+                <ThemedText type="default" themeColor={isResendingVerification ? 'textSecondary' : undefined}
+                  style={isResendingVerification ? undefined : { color: theme.accent }}>
+                  {isResendingVerification ? 'Sending…' : 'Resend verification email'}
+                </ThemedText>
+              </Pressable>
+            ) : null}
+            {verificationResendError ? (
+              <ThemedText type="small" style={styles.error}>
+                {verificationResendError}
+              </ThemedText>
+            ) : verificationResendSent ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.acceptanceInfo}>
+                Verification email sent.
+              </ThemedText>
+            ) : null}
+
+            {pendingNewEmail ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.acceptanceInfo}>
+                Change to {pendingNewEmail} pending confirmation.
+              </ThemedText>
+            ) : null}
+            <Pressable
+              onPress={() => router.push('/change-email')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, styles.stackedRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Change email</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Password
+            </ThemedText>
+            <Pressable
+              onPress={() => router.push('/change-password')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Change password</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Phone number
+            </ThemedText>
+            <Pressable
+              onPress={() => router.push('/phone-verify')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">{phoneStatus === 'none' ? 'Add phone number' : 'Change phone number'}</ThemedText>
+              <View style={styles.phoneValue}>
+                {phoneStatus === 'verified' ? (
+                  <>
+                    <Ionicons name="checkmark-circle" size={18} color={theme.success} />
+                    <ThemedText type="small" style={{ color: theme.success }}>
+                      Verified
+                    </ThemedText>
+                  </>
+                ) : phoneStatus === 'unverified' ? (
+                  <ThemedText type="small" style={{ color: '#FF6B6B' }}>
+                    Not verified
+                  </ThemedText>
+                ) : (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Not added
+                  </ThemedText>
+                )}
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+              </View>
+            </Pressable>
           </View>
 
           <View style={styles.section}>
@@ -164,40 +315,6 @@ export default function AccountSettingsScreen() {
               </ThemedText>
             )}
 
-            <View style={[styles.row, styles.stackedRow, styles.verificationRow, { borderColor: theme.border }]}>
-              <ThemedText type="default" themeColor="textSecondary">
-                Email verified
-              </ThemedText>
-              <Ionicons
-                name={emailVerified ? 'checkmark-circle' : 'close-circle'}
-                size={18}
-                color={emailVerified ? theme.success : '#FF6B6B'}
-              />
-            </View>
-
-            <Pressable
-              onPress={() => router.push('/phone-verify')}
-              accessibilityRole="button"
-              style={[styles.row, styles.linkRow, styles.stackedRow, { borderColor: theme.border }]}>
-              <ThemedText type="default" themeColor="textSecondary">
-                Phone verified
-              </ThemedText>
-              <View style={styles.phoneValue}>
-                {phoneStatus === 'verified' ? (
-                  <Ionicons name="checkmark-circle" size={18} color={theme.success} />
-                ) : phoneStatus === 'unverified' ? (
-                  <ThemedText type="small" style={{ color: '#FF6B6B' }}>
-                    Not verified
-                  </ThemedText>
-                ) : (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Not added
-                  </ThemedText>
-                )}
-                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
-              </View>
-            </Pressable>
-
             <View style={[styles.marketingRow, styles.stackedRow, { borderColor: theme.border }]}>
               <View style={styles.marketingCopy}>
                 <ThemedText type="default">Marketing emails</ThemedText>
@@ -232,7 +349,23 @@ export default function AccountSettingsScreen() {
             ) : null}
           </View>
 
-          <PrimaryButton label="Log out" variant="secondary" onPress={handleLogOut} />
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Account actions
+            </ThemedText>
+            <PrimaryButton
+              label="Sign out"
+              variant="secondary"
+              onPress={handleSignOutPress}
+              isLoading={isSigningOut}
+              disabled={isSigningOut}
+            />
+            {signOutError ? (
+              <ThemedText type="small" style={styles.error}>
+                {signOutError}
+              </ThemedText>
+            ) : null}
+          </View>
 
           <Pressable
             onPress={() => router.push('/delete-account')}
@@ -243,7 +376,7 @@ export default function AccountSettingsScreen() {
               Delete account
             </ThemedText>
           </Pressable>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -252,7 +385,6 @@ export default function AccountSettingsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: {
-    flex: 1,
     padding: Spacing.four,
   },
   section: {
@@ -286,6 +418,10 @@ const styles = StyleSheet.create({
   },
   acceptanceInfo: {
     marginTop: Spacing.two,
+  },
+  secondaryRow: {
+    marginTop: Spacing.two,
+    paddingVertical: Spacing.one,
   },
   marketingRow: {
     flexDirection: 'row',

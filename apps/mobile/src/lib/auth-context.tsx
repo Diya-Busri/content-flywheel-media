@@ -1,4 +1,5 @@
 import {
+  changeEmailSchema,
   editProfileSchema,
   LEGAL_VERSIONS,
   loginSchema,
@@ -7,6 +8,7 @@ import {
   resetPasswordSchema,
   signUpSchema,
   usernameSetupSchema,
+  type ChangeEmailInput,
   type CountryCode,
   type EditProfileInput,
   type LegalConsentEvent,
@@ -86,7 +88,7 @@ type AuthContextValue = {
   isProcessingAuthLink: boolean;
   signUp: (input: SignUpInput) => Promise<ActionResult>;
   signIn: (input: SignInInput) => Promise<ActionResult>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<ActionResult>;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
   /** Resends the sign-up confirmation email (not password reset). */
   resendConfirmationEmail: (email: string) => Promise<ActionResult>;
@@ -126,11 +128,22 @@ type AuthContextValue = {
   /** Confirms the OTP sent by startPhoneVerification for `phone`. */
   verifyPhoneOtp: (phone: string, token: string) => Promise<ActionResult>;
   /**
-   * Sets a new password for the currently active session — used by the
-   * reset-password screen, which is only reachable once a recovery link
-   * has established a session (see passwordRecoveryPending above).
+   * Sets a new password for the currently active session. Used both by
+   * reset-password.tsx (reachable only once a recovery link has
+   * established a session — see passwordRecoveryPending above) and by
+   * change-password.tsx (an ordinary signed-in user) — the method itself
+   * doesn't care which kind of session it is, only that one exists.
    */
   updatePassword: (input: ResetPasswordInput) => Promise<ActionResult>;
+  /**
+   * Requests a new email address for the currently signed-in user.
+   * Supabase sends confirmation link(s) to the new address (and, if the
+   * project's "Secure email change" setting is on, to the old address too)
+   * — the address on `session.user.email` doesn't change until that's
+   * confirmed. `session.user.new_email` reflects the pending address in
+   * the meantime.
+   */
+  requestEmailChange: (input: ChangeEmailInput) => Promise<ActionResult>;
   /** Clears the recovery flags, letting normal routing resume — call once
    * the reset-password screen has succeeded or the user backs out. */
   acknowledgePasswordRecovery: () => void;
@@ -364,9 +377,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
 
       async signOut() {
-        if (!supabase) return;
-        await supabase.auth.signOut();
+        if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
+        const { error } = await supabase.auth.signOut();
+        if (error) return { ok: false, error: friendlyError(error, 'Could not sign out.') };
+        // Belt-and-suspenders: onAuthStateChange (above) already clears
+        // session/profile/consent/marketing once SIGNED_OUT fires, but that
+        // fetch is async — this avoids a stale-profile flash in the gap.
         setProfile(null);
+        return { ok: true };
       },
 
       async requestPasswordReset(email) {
@@ -618,6 +636,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
         if (error) return { ok: false, error: friendlyError(error, 'Could not update password.') };
+        return { ok: true };
+      },
+
+      async requestEmailChange(input) {
+        if (!supabase || !session) return { ok: false, error: 'Not signed in.' };
+        const parsed = changeEmailSchema.safeParse(input);
+        if (!parsed.success) {
+          return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid email address.' };
+        }
+        const { error } = await supabase.auth.updateUser({ email: parsed.data.email });
+        if (error) return { ok: false, error: friendlyError(error, 'Could not change email address.') };
+        // Supabase's own updateUser response already reflects new_email —
+        // no separate refetch needed; the existing onAuthStateChange
+        // listener (a USER_UPDATED event fires here) also keeps `session`
+        // in sync for any other screen reading session.user.new_email.
         return { ok: true };
       },
 

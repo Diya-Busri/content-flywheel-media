@@ -2,7 +2,11 @@ import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js/mobile";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "./countries";
+import { GUIDANCE_CATEGORY_SLUGS } from "./ai-guidance";
+import { FEED_ITEM_VISIBILITIES, LISTING_KINDS, MEDIA_TYPES, POST_FORMATS, isValidMediaCountForFormat } from "./feed";
+import { REPORT_KINDS, REPORT_REASON_SLUGS } from "./trust-safety";
 import {
+  GOAL_CATEGORY_SLUGS,
   GOAL_STAGES,
   GOAL_STATUSES,
   MEMORY_CATEGORIES,
@@ -25,9 +29,24 @@ export const bioSchema = z.string().max(160).optional();
 
 export const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
-export const postFormatSchema = z.enum(["video", "photo", "carousel", "text"]);
+export const postFormatSchema = z.enum(POST_FORMATS);
 
 export const postCaptionSchema = z.string().max(2200).optional();
+
+export const commentBodySchema = z
+  .string()
+  .trim()
+  .min(1, "A comment needs some text.")
+  .max(2200, "Comment is too long.");
+
+export const postMediaItemSchema = z.object({
+  mediaType: z.enum(MEDIA_TYPES),
+  storagePath: z.string().min(1),
+  posterPath: z.string().min(1).optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  durationMs: z.number().int().positive().optional(),
+});
 
 const MIN_AGE_YEARS = 13;
 
@@ -39,7 +58,7 @@ export const dateOfBirthSchema = z
     const ageMs = Date.now() - dob.getTime();
     const ageYears = ageMs / (365.25 * 24 * 60 * 60 * 1000);
     return ageYears >= MIN_AGE_YEARS;
-  }, `You must be at least ${MIN_AGE_YEARS} years old to use Feed Forward`);
+  }, `You must be at least ${MIN_AGE_YEARS} years old to use Zolop`);
 
 export const countryCodeSchema = z
   .string()
@@ -174,9 +193,63 @@ export const editProfileSchema = z.object({
   isPrivate: z.boolean(),
 });
 
-export const createPostSchema = z.object({
-  format: postFormatSchema,
-  caption: postCaptionSchema,
+export const createPostSchema = z
+  .object({
+    format: postFormatSchema,
+    caption: postCaptionSchema,
+    media: z.array(postMediaItemSchema).max(10).default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (!isValidMediaCountForFormat(data.format, data.media.length)) {
+      ctx.addIssue({ code: "custom", message: "Media count doesn't match the selected format", path: ["media"] });
+    }
+  });
+
+// Reuses postMediaItemSchema — progress_update_media is structurally
+// identical to post_media, see the Progress Update architecture plan.
+export const createProgressUpdateSchema = z
+  .object({
+    body: z.string().min(1, "A progress update needs some text").max(2200),
+    userGoalId: z.string().nullable().optional(),
+    // Resolved client-side (packages/shared/src/goals.ts's getGoalType())
+    // and stored as a denormalized snapshot — user_goals' own SELECT RLS
+    // is self-only, so this can't be resolved server-side for other
+    // viewers. See create_progress_update's migration comment.
+    goalLabel: z.string().max(80).nullable().optional(),
+    stageTo: z.enum(GOAL_STAGES).nullable().optional(),
+    media: z.array(postMediaItemSchema).max(10).default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (data.stageTo && !data.userGoalId) {
+      ctx.addIssue({ code: "custom", message: "A stage change needs a linked goal", path: ["stageTo"] });
+    }
+  });
+
+// No user_goal_id/media array — a recommendation targets a goal category
+// (who it's useful for), not the author's own linked goal, and carries at
+// most one plain image, not a post_media-style list. See the Recommendation
+// architecture plan for why these differ from createProgressUpdateSchema.
+export const createRecommendationSchema = z.object({
+  title: z.string().min(1, "A recommendation needs a title").max(120),
+  reason: z.string().min(1, "A recommendation needs a reason it was useful").max(2200),
+  linkUrl: z.string().url("Link must be a valid URL").nullable().optional(),
+  goalCategory: z.enum(GOAL_CATEGORY_SLUGS).nullable().optional(),
+});
+
+// Shared by both Opportunity and Help Request — one validation
+// implementation for both kinds, matching create_feed_listing's own single
+// (internally branching) RPC. See LISTING_KINDS's comment for why the two
+// kinds share this instead of each getting its own schema.
+export const listingTitleSchema = z.string().min(1, "This needs a title").max(120);
+export const listingDescriptionSchema = z.string().min(1, "This needs a description").max(2200);
+
+export const createFeedListingSchema = z.object({
+  kind: z.enum(LISTING_KINDS),
+  title: listingTitleSchema,
+  description: listingDescriptionSchema,
+  linkUrl: z.string().url("Link must be a valid URL").nullable().optional(),
+  goalCategory: z.enum(GOAL_CATEGORY_SLUGS).nullable().optional(),
+  visibility: z.enum(FEED_ITEM_VISIBILITIES),
 });
 
 // Goal model ------------------------------------------------------------
@@ -266,6 +339,30 @@ export const contentAnalysisConsentInputSchema = z.object({
   granted: z.boolean(),
 });
 
+// AI guidance -------------------------------------------------------------
+//
+// One-shot request only — no id, no thread, nothing to identify a prior
+// request by, matching the feature's explicit no-persistence scope (see
+// supabase/functions/ai-guidance's own comment).
+
+export const askGuidanceSchema = z.object({
+  category: z.enum(GUIDANCE_CATEGORY_SLUGS),
+  question: z.string().trim().max(500, "Keep your question under 500 characters.").optional(),
+});
+
+// Reporting -----------------------------------------------------------------
+//
+// Deliberately independent of blocking — see trust-safety.ts's header
+// comment. One schema for all three report kinds, matching create_report's
+// own single-RPC shape.
+
+export const createReportSchema = z.object({
+  kind: z.enum(REPORT_KINDS),
+  targetId: z.string(),
+  reason: z.enum(REPORT_REASON_SLUGS),
+  details: z.string().trim().max(1000, "Keep details under 1000 characters.").optional(),
+});
+
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PhoneVerificationInput = z.infer<typeof phoneVerificationSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -274,8 +371,12 @@ export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type UsernameSetupInput = z.infer<typeof usernameSetupSchema>;
 export type EditProfileInput = z.infer<typeof editProfileSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type CreateProgressUpdateInput = z.infer<typeof createProgressUpdateSchema>;
+export type CreateFeedListingInput = z.infer<typeof createFeedListingSchema>;
 export type UserGoalInput = z.infer<typeof userGoalInputSchema>;
 export type ObstacleInput = z.infer<typeof obstacleInputSchema>;
 export type IntentInput = z.infer<typeof intentInputSchema>;
 export type MemoryEntryInput = z.infer<typeof memoryEntryInputSchema>;
 export type ContentAnalysisConsentInput = z.infer<typeof contentAnalysisConsentInputSchema>;
+export type AskGuidanceInput = z.infer<typeof askGuidanceSchema>;
+export type CreateReportInput = z.infer<typeof createReportSchema>;

@@ -19,6 +19,43 @@ export type GoalCategory =
   | "wellbeing"
   | "relationship";
 
+/**
+ * Human-readable labels for GoalCategory, in the same {slug,label}
+ * constant-array shape as GOAL_TYPES/OBSTACLE_TAGS below — bound directly
+ * by a ChipSelect wherever a feature needs the caller to pick a category
+ * directly (e.g. Recommendation's composer) rather than a specific goal
+ * type. GoalCategory is a closed union, so this list can't drift out of
+ * sync with it silently — a missing/extra entry is a type error.
+ */
+export const GOAL_CATEGORIES: readonly { slug: GoalCategory; label: string }[] = [
+  { slug: "business", label: "Business" },
+  { slug: "career", label: "Career" },
+  { slug: "content", label: "Content" },
+  { slug: "freelance", label: "Freelance" },
+  { slug: "hobby", label: "Hobby" },
+  { slug: "relationship", label: "Relationship" },
+  { slug: "skill", label: "Skill" },
+  { slug: "wellbeing", label: "Wellbeing" },
+] as const;
+
+/**
+ * Same 8 slugs as GOAL_CATEGORIES, as a literal tuple rather than an array
+ * of labeled objects — the shape z.enum() needs (mirrors GOAL_STAGES'
+ * own tuple-first style). Kept as a second export rather than deriving
+ * GOAL_CATEGORIES' slugs at runtime, so this stays a compile-time literal
+ * tuple, not a widened string[].
+ */
+export const GOAL_CATEGORY_SLUGS = [
+  "hobby",
+  "content",
+  "freelance",
+  "business",
+  "career",
+  "skill",
+  "wellbeing",
+  "relationship",
+] as const;
+
 export interface GoalTypeDefinition {
   slug: string;
   label: string;
@@ -133,6 +170,15 @@ export type GoalStatus = (typeof GOAL_STATUSES)[number];
 
 export const GOAL_STAGES = ["exploring", "planning", "building", "launched", "growing"] as const;
 export type GoalStage = (typeof GOAL_STAGES)[number];
+
+/** The logical next stage after `current`, or null once already at the
+ * last one ("growing" has no further stage to progress into). Used to
+ * default a stage-transition picker to the sensible choice rather than
+ * making the user pick from the full list every time. */
+export function nextGoalStage(current: GoalStage): GoalStage | null {
+  const index = GOAL_STAGES.indexOf(current);
+  return index >= 0 && index < GOAL_STAGES.length - 1 ? GOAL_STAGES[index + 1] : null;
+}
 
 export const BUDGET_RANGES = [
   { slug: "not_sure_yet", label: "Not sure yet" },

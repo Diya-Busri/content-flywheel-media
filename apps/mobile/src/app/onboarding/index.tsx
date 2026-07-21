@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +18,6 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
-import { useGoals } from '@/lib/goal-context';
 
 const USERNAME_PATTERN = /^[a-z0-9._]{3,24}$/i;
 const USERNAME_TAKEN_ERROR = 'That username is already taken.';
@@ -28,20 +26,30 @@ type UsernameAvailability = 'idle' | 'checking' | 'available' | 'taken' | 'inval
 
 export default function ProfileSetupScreen() {
   const theme = useTheme();
-  const { session, profile, createProfile, checkUsernameAvailable } = useAuth();
-  const { focusGoal, isLoading: goalsLoading } = useGoals();
+  const { session, createProfile, checkUsernameAvailable } = useAuth();
 
-  // Handles resuming mid-flow: if the app was closed after profile
-  // creation, land on whichever onboarding step is still outstanding
-  // instead of re-showing profile setup (which would fail — the profile
-  // already exists). Waits for goals to finish loading first, otherwise a
-  // user who already picked a goal would be sent back to the goal picker
-  // (and could end up creating a second goal) while that data is still in
-  // flight.
-  useEffect(() => {
-    if (!profile || goalsLoading) return;
-    router.replace(focusGoal ? '/onboarding/intent' : '/onboarding/goal');
-  }, [profile, focusGoal, goalsLoading]);
+  // Task 9.11: this screen's own auto-chain into onboarding/goal.tsx —
+  // "if the app was closed after profile creation, land on whichever
+  // onboarding step is still outstanding" — is gone. It's not just
+  // redundant now, it was actively hazardous: this screen is only ever
+  // mounted while !hasProfile (see _layout.tsx), and the same `profile`
+  // transition from null to non-null that used to trigger this effect's
+  // router.replace() is also exactly what flips the outer guard from the
+  // !hasProfile branch to the hasProfile one. Racing a redirect here
+  // against that guard switch is exactly the class of risk Task 9.10's
+  // technical design flagged ("must change only the profile/goal-
+  // onboarding branch and leave priority ordering untouched") — and now
+  // that goal.tsx/intent.tsx are reachable from the hasProfile branch too
+  // (Task 9.11), the destination existing under both branches meant this
+  // effect's replace() could actually win that race and land a fresh
+  // signup on the goal picker instead of Home, silently reopening the
+  // exact detour Task 9.10 removed. Profile creation success now relies
+  // solely on the outer guard's reactive switch to (tabs) — already
+  // verified in Task 9.10 — with no redirect of its own to race against.
+  // A returning user who closed the app mid-onboarding lands on Home on
+  // reopen (hasProfile is already true) and can resume goal/intent
+  // capture through GoalOnboardingBanner, the same as anyone else who
+  // hasn't completed it yet.
 
   // Chosen and format/availability-checked at sign-up already — shown
   // read-only by default. The rare case where someone else claims it in
@@ -99,9 +107,9 @@ export default function ProfileSetupScreen() {
       }
       setFormError(result.error);
     }
-    // On success, the effect above reacts to the new `profile` value and
-    // navigates onward (to /onboarding/goal, since no goal exists yet at
-    // this point).
+    // On success, the outer guard's own reactive switch to the hasProfile
+    // branch (see _layout.tsx) takes the user to Home — no redirect of
+    // this screen's own (see the removed-effect comment above).
   }
 
   const canFinish = !usernameConflict || usernameAvailability === 'available';

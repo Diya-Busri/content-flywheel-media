@@ -1,0 +1,33 @@
+-- Zolop: Phase 9, Task 9.4 bug fix — feed_item_comments' UPDATE grant was
+-- never actually column-scoped
+--
+-- create_feed_item_engagement.sql (Phase 3) issued
+-- `grant update (status) on feed_item_comments to authenticated`,
+-- clearly intending only status (soft-delete) to be directly client-
+-- updatable. That grant only ever wrote a column-level ACL entry
+-- (pg_attribute.attacl). It did nothing about the table-level UPDATE
+-- grant (pg_class.relacl) that Supabase's default-privilege auto-grant
+-- already put on this table at creation time — the same class of gap
+-- fix_blocks_anon_select_grant.sql and create_progress_events.sql
+-- already learned to close proactively, just not caught here at the
+-- time. Postgres permits an UPDATE to a column if *either* the
+-- table-level or the column-level ACL allows it — the pre-existing
+-- table-level grant alone was already sufficient to permit updating
+-- every column, including ones no migration ever intended to expose.
+--
+-- Confirmed directly while verifying Task 9.4: an authenticated user
+-- could PATCH their own comment's `body` directly through PostgREST,
+-- bypassing create_feed_item_comment entirely, and — the reason this
+-- surfaced now — could also directly set the new acknowledged_at column
+-- this phase just added, bypassing acknowledge_comment's authorization
+-- checks completely. Pre-existing on every column but status; newly
+-- exposed, not newly introduced, by this phase's own column.
+--
+-- Fix: revoke the table-level grant. The existing column-level
+-- `grant update (status)` is a separate ACL entry, untouched by this,
+-- and remains exactly as permissive as it always was — soft-delete
+-- keeps working. Every other column, including acknowledged_at, now has
+-- no client-facing UPDATE path at all, matching what every comment in
+-- this schema already believed to be true.
+
+revoke update on public.feed_item_comments from authenticated, anon, public;

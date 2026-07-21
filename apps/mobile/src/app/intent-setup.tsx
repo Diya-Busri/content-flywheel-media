@@ -1,4 +1,5 @@
 import { INTENT_TYPES } from '@feedforward/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,7 +15,9 @@ import { useGoals } from '@/lib/goal-context';
 
 const INTENT_OPTIONS = INTENT_TYPES.map((intent) => ({ slug: intent.slug, label: intent.label }));
 
-export default function OnboardingIntentScreen() {
+/** Task 9.11: moved out of app/onboarding/ alongside goal-setup.tsx —
+ * see that file's comment for why. */
+export default function IntentSetupScreen() {
   const { completeGoalOnboarding } = useAuth();
   const { setCurrentIntent, focusGoal } = useGoals();
 
@@ -25,16 +28,22 @@ export default function OnboardingIntentScreen() {
 
   const hasAnswer = Boolean(selectedSlug) || customText.trim().length > 0;
 
-  // Finishing this step — whether answered or skipped — is what unlocks the
-  // rest of the app. Once goal_onboarding_completed_at is set,
-  // RootNavigator's guard change takes the user to (tabs) automatically.
+  // Task 9.11: reaching this screen no longer implies being mid-signup —
+  // completeGoalOnboarding() still records that this step is done (or
+  // deliberately skipped), but the outer guard no longer routes on that
+  // flag at all (Task 9.10), so nothing happens automatically anymore.
+  // Reached only via GoalOnboardingBanner → goal-setup.tsx now, so
+  // router.back() always returns to wherever the user actually came
+  // from rather than assuming a fixed destination.
   async function finish() {
     setIsSubmitting(true);
     const result = await completeGoalOnboarding();
     setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error);
+      return;
     }
+    router.back();
   }
 
   async function handleContinue() {

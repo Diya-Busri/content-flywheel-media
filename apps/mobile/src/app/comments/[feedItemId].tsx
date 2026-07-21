@@ -1,0 +1,160 @@
+import { Ionicons } from '@expo/vector-icons';
+import { FlashList } from '@shopify/flash-list';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { CommentRow } from '@/components/comments/comment-row';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import type { Comment } from '@/lib/use-comments';
+import { useComments } from '@/lib/use-comments';
+
+const MAX_COMMENT_LENGTH = 2200;
+
+/**
+ * Flat, single-level comment thread for one feed item (Post, Progress
+ * Update or Recommendation — the same screen for all three, since
+ * feed_item_comments is generic). Newest-first, matching
+ * get_feed_item_comments' own ordering — the composer sits above the
+ * list so a just-posted comment appears immediately below it.
+ */
+export default function CommentsScreen() {
+  const { feedItemId } = useLocalSearchParams<{ feedItemId: string }>();
+  const theme = useTheme();
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const {
+    comments,
+    isLoading,
+    isLoadingMore,
+    hasMore,
+    error: loadError,
+    isSubmitting,
+    isItemAuthor,
+    loadMore,
+    addComment,
+    toggleAcknowledgment,
+  } = useComments(feedItemId ?? null);
+
+  const canPost = draft.trim().length > 0 && !isSubmitting;
+
+  async function handlePost() {
+    if (!canPost) return;
+    setError(null);
+    const result = await addComment(draft);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setDraft('');
+  }
+
+  return (
+    <ThemedView style={styles.flex}>
+      <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+          <View style={[styles.composer, { borderColor: theme.border }]}>
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Write a comment..."
+              placeholderTextColor={theme.textSecondary}
+              style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+              multiline
+              maxLength={MAX_COMMENT_LENGTH}
+            />
+            <Pressable
+              onPress={handlePost}
+              disabled={!canPost}
+              accessibilityRole="button"
+              accessibilityLabel="Post comment"
+              style={[styles.postButton, { opacity: canPost ? 1 : 0.4 }]}>
+              {isSubmitting ? (
+                <ActivityIndicator size="small" />
+              ) : (
+                <Ionicons name="arrow-up-circle" size={32} color={theme.accent} />
+              )}
+            </Pressable>
+          </View>
+          {error ? (
+            <ThemedText type="small" style={styles.errorText}>
+              {error}
+            </ThemedText>
+          ) : null}
+
+          {isLoading ? (
+            <View style={styles.center}>
+              <ActivityIndicator />
+            </View>
+          ) : loadError ? (
+            <View style={styles.center}>
+              <ThemedText type="small" style={styles.errorText}>
+                {loadError}
+              </ThemedText>
+            </View>
+          ) : comments.length === 0 ? (
+            <View style={styles.center}>
+              <ThemedText type="default" themeColor="textSecondary">
+                No comments yet. Be the first to comment.
+              </ThemedText>
+            </View>
+          ) : (
+            <FlashList<Comment>
+              data={comments}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <CommentRow comment={item} canAcknowledge={isItemAuthor} onToggleAcknowledge={toggleAcknowledgment} />
+              )}
+              onEndReached={hasMore ? loadMore : undefined}
+              onEndReachedThreshold={0.5}
+              ListFooterComponent={isLoadingMore ? <ActivityIndicator style={styles.footer} /> : null}
+            />
+          )}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderBottomWidth: 1,
+  },
+  input: {
+    flex: 1,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    maxHeight: 120,
+  },
+  postButton: {
+    paddingBottom: Spacing.one,
+  },
+  errorText: {
+    color: '#FF6B6B',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  footer: {
+    paddingVertical: Spacing.four,
+  },
+});

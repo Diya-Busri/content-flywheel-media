@@ -14,7 +14,19 @@ import { useGoals } from '@/lib/goal-context';
 
 const GOAL_OPTIONS = GOAL_TYPES.map((goalType) => ({ slug: goalType.slug, label: goalType.label }));
 
-export default function OnboardingGoalScreen() {
+/** Task 9.11: moved out of app/onboarding/ to a top-level route. That
+ * group's own nested Stack (onboarding/_layout.tsx) can only be reached
+ * as a whole via the outer _layout.tsx's !hasProfile branch — Expo
+ * Router does not resolve a dotted child path like
+ * Stack.Screen name="onboarding/goal" from an ancestor Stack (confirmed
+ * live: "[Layout children]: No route named onboarding/goal exists").
+ * Living at the top level lets this screen be registered directly in
+ * the hasProfile branch instead, which is what GoalOnboardingBanner
+ * (Task 9.11's actual new entry point) needs. onboarding/index.tsx
+ * (profile creation) is untouched and stays exactly where it was — this
+ * screen no longer needs to be reachable from there at all, since that
+ * screen's own auto-chain into this one is gone (see its comment). */
+export default function GoalSetupScreen() {
   const { createGoal, focusGoal } = useGoals();
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -28,7 +40,7 @@ export default function OnboardingGoalScreen() {
   // than just continuing to the next step.
   useEffect(() => {
     if (focusGoal) {
-      router.replace('/onboarding/intent');
+      router.replace('/intent-setup');
     }
   }, [focusGoal]);
 
@@ -46,11 +58,11 @@ export default function OnboardingGoalScreen() {
       setError(result.error);
       return;
     }
-    router.replace('/onboarding/intent');
+    router.replace('/intent-setup');
   }
 
   function handleSkip() {
-    router.replace('/onboarding/intent');
+    router.replace('/intent-setup');
   }
 
   return (

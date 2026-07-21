@@ -3,11 +3,19 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useNotifications } from '@/lib/notifications-context';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
+// FeedProvider itself now mounts at the root layout (app/_layout.tsx), not
+// here — profile/[username].tsx reuses FeedItemCard outside this tab
+// navigator entirely (a root-level route, not a tab), so a provider
+// scoped to just the tabs subtree can't reach it. See app/_layout.tsx's
+// own comment for the full reasoning; nothing about this navigator's own
+// structure changes.
 export default function TabLayout() {
   const theme = useTheme();
+  const { unreadCount } = useNotifications();
 
   return (
     <Tabs
@@ -43,11 +51,7 @@ export default function TabLayout() {
         options={{
           title: 'Create',
           tabBarIcon: ({ color, size, focused }) => (
-            <TabIcon
-              name={focused ? 'add-circle' : 'add-circle-outline'}
-              color={color}
-              size={size}
-            />
+            <TabIcon name={focused ? 'add-circle' : 'add-circle-outline'} color={color} size={size} />
           ),
         }}
       />
@@ -55,6 +59,7 @@ export default function TabLayout() {
         name="notifications"
         options={{
           title: 'Alerts',
+          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
           tabBarIcon: ({ color, size, focused }) => (
             <TabIcon name={focused ? 'notifications' : 'notifications-outline'} color={color} size={size} />
           ),

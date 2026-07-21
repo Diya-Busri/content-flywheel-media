@@ -237,6 +237,19 @@ export default function AccountSettingsScreen() {
 
           <View style={styles.section}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+              Privacy & safety
+            </ThemedText>
+            <Pressable
+              onPress={() => router.push('/blocked-accounts')}
+              accessibilityRole="button"
+              style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+              <ThemedText type="default">Blocked accounts</ThemedText>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
               Goals & personalisation
             </ThemedText>
 

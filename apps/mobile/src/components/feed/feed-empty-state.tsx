@@ -1,0 +1,139 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { Profile } from '@feedforward/shared';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { PrimaryButton } from '@/components/form/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useFeed } from '@/lib/feed-context';
+
+/**
+ * Visually matches ScreenPlaceholder (same icon-circle treatment,
+ * ThemedText types) but adds an action slot — ScreenPlaceholder's fixed
+ * {icon,title,description} contract stays untouched for its other callers
+ * (Alerts/Profile) rather than widening it for this one caller.
+ */
+export function FeedEmptyState({ suggestedAccounts }: { suggestedAccounts: Profile[] }) {
+  const theme = useTheme();
+
+  return (
+    <SafeAreaView style={styles.flex}>
+      <View style={styles.center}>
+        <View style={[styles.iconCircle, { backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name="people-outline" size={28} color={theme.accent} />
+        </View>
+        <ThemedText type="subtitle" style={styles.title}>
+          Your feed is empty
+        </ThemedText>
+        <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
+          Follow a few accounts to see their posts here, or explore Discover to find people to follow.
+        </ThemedText>
+        <PrimaryButton label="Go to Discover" onPress={() => router.push('/discover')} />
+
+        {suggestedAccounts.length > 0 ? (
+          <View style={styles.suggestions}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.suggestionsLabel}>
+              Suggested accounts
+            </ThemedText>
+            {suggestedAccounts.slice(0, 5).map((account) => (
+              <SuggestedAccountRow key={account.id} account={account} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function SuggestedAccountRow({ account }: { account: Profile }) {
+  const theme = useTheme();
+  const { followUser } = useFeed();
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followed, setFollowed] = useState(false);
+
+  async function handleFollow() {
+    setIsFollowing(true);
+    const result = await followUser(account.id);
+    setIsFollowing(false);
+    if (result.ok) setFollowed(true);
+  }
+
+  return (
+    <View style={[styles.suggestionRow, { borderColor: theme.border }]}>
+      <View style={styles.suggestionInfo}>
+        <ThemedText type="smallBold">{account.display_name ?? account.username}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          @{account.username}
+        </ThemedText>
+      </View>
+      {followed ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Following
+        </ThemedText>
+      ) : (
+        <Pressable onPress={handleFollow} disabled={isFollowing} accessibilityRole="button">
+          {isFollowing ? (
+            <ActivityIndicator size="small" />
+          ) : (
+            <ThemedText type="smallBold" style={{ color: theme.accent }}>
+              Follow
+            </ThemedText>
+          )}
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  iconCircle: {
+    height: 56,
+    width: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.three,
+  },
+  title: {
+    fontSize: 22,
+    marginBottom: Spacing.two,
+    textAlign: 'center',
+  },
+  description: {
+    textAlign: 'center',
+    maxWidth: 280,
+    marginBottom: Spacing.four,
+  },
+  suggestions: {
+    alignSelf: 'stretch',
+    marginTop: Spacing.five,
+  },
+  suggestionsLabel: {
+    marginBottom: Spacing.two,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+    marginBottom: Spacing.two,
+  },
+  suggestionInfo: {
+    gap: 2,
+  },
+});

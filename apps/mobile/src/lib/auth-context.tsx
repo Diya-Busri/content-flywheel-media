@@ -86,6 +86,14 @@ type AuthContextValue = {
    * exchanged for a session — drives the reset-password screen's loading
    * state. */
   isProcessingAuthLink: boolean;
+  /**
+   * Set when a non-recovery auth link (signup confirmation) fails to
+   * establish a session — expired, already used, or otherwise invalid.
+   * Unlike passwordRecoveryPending, this has no session to route around;
+   * it just needs to be shown once, on whatever screen the user lands on
+   * next, then cleared. See confirmation-link-error.tsx.
+   */
+  confirmationLinkError: string | null;
   signUp: (input: SignUpInput) => Promise<ActionResult>;
   signIn: (input: SignInInput) => Promise<ActionResult>;
   signOut: () => Promise<ActionResult>;
@@ -147,6 +155,9 @@ type AuthContextValue = {
   /** Clears the recovery flags, letting normal routing resume — call once
    * the reset-password screen has succeeded or the user backs out. */
   acknowledgePasswordRecovery: () => void;
+  /** Clears confirmationLinkError — call once the user has acknowledged
+   * the expired-link screen and is routed elsewhere. */
+  acknowledgeConfirmationLinkError: () => void;
   /**
    * Marks goal/intent onboarding as finished or explicitly skipped. This,
    * not just profile existence, is what RootNavigator's guards use to
@@ -219,15 +230,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [passwordRecoveryPending, setPasswordRecoveryPending] = useState(false);
   const [passwordRecoveryError, setPasswordRecoveryError] = useState<string | null>(null);
   const [isProcessingAuthLink, setIsProcessingAuthLink] = useState(false);
+  const [confirmationLinkError, setConfirmationLinkError] = useState<string | null>(null);
 
   // Deep-link handling: the same incoming URL can arrive two ways — as the
   // URL that launched the app (cold start) or as an event while the app is
   // already running (warm open). Both are funneled through the one
   // completeSessionFromUrl call so a single-use code/token is never
-  // exchanged twice. Confirmation links resolve silently (the existing
-  // onAuthStateChange listener above picks up the resulting session on its
-  // own); recovery links set passwordRecoveryPending, which RootNavigator
-  // uses to route to the reset-password screen ahead of normal routing.
+  // exchanged twice. A successful confirmation link resolves silently (the
+  // existing onAuthStateChange listener above picks up the resulting
+  // session on its own); recovery links set passwordRecoveryPending, which
+  // RootNavigator uses to route to the reset-password screen ahead of
+  // normal routing; a failed confirmation link sets confirmationLinkError,
+  // which RootNavigator routes to confirmation-link-error.tsx the same way.
   useEffect(() => {
     if (!supabase) return;
 
@@ -248,6 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPasswordRecoveryPending(true);
       } else if (outcome.kind === 'failed') {
         console.warn('[auth] could not process auth link:', outcome.message);
+        setConfirmationLinkError(outcome.message);
       }
     }
 
@@ -312,6 +327,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       passwordRecoveryPending,
       passwordRecoveryError,
       isProcessingAuthLink,
+      confirmationLinkError,
 
       async signUp(input) {
         if (!supabase) return { ok: false, error: 'Supabase is not configured.' };
@@ -658,6 +674,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPasswordRecoveryPending(false);
         setPasswordRecoveryError(null);
       },
+
+      acknowledgeConfirmationLinkError() {
+        setConfirmationLinkError(null);
+      },
     }),
     [
       isLoading,
@@ -668,6 +688,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       passwordRecoveryPending,
       passwordRecoveryError,
       isProcessingAuthLink,
+      confirmationLinkError,
     ]
   );
 

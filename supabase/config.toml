@@ -124,6 +124,24 @@ file_size_limit = "50MiB"
 # allowed_mime_types = ["image/png", "image/jpeg"]
 # objects_path = "./images"
 
+# The hosted-project bucket itself is created by
+# supabase/migrations/20260719130500_create_post_media_storage_and_realtime.sql
+# (insert into storage.buckets) rather than here — this block only seeds
+# the same bucket for local `supabase start` development.
+[storage.buckets.post-media]
+public = false
+file_size_limit = "50MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"]
+
+# The hosted-project bucket itself is created by
+# supabase/migrations/20260719150200_create_progress_media_storage.sql
+# (insert into storage.buckets) rather than here — this block only seeds
+# the same bucket for local `supabase start` development.
+[storage.buckets.progress-media]
+public = false
+file_size_limit = "50MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"]
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true
@@ -273,7 +291,7 @@ host = "smtp.resend.com"
 port = 587
 user = "resend"
 pass = "env(SUPABASE_AUTH_SMTP_PASSWORD)"
-admin_email = "no-reply@zolop.co.uk"
+admin_email = "noreply@zolop.co.uk"
 sender_name = "Zolop"
 
 # Uncomment to customize email template

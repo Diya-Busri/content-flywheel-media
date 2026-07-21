@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
-import { Logo } from '@/components/logo';
+import { AccentText, Logo } from '@/components/logo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -17,8 +17,9 @@ export default function WelcomeScreen() {
           <Logo />
 
           <View style={styles.copy}>
+            <AccentText style={styles.title}>Discover</AccentText>
             <ThemedText type="title" style={styles.title}>
-              Share what moves you forward.
+              what&apos;s next.
             </ThemedText>
             <ThemedText type="default" themeColor="textSecondary">
               Create an account or log in to continue.

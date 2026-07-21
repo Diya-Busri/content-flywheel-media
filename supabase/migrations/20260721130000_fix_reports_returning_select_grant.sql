@@ -1,0 +1,26 @@
+-- Zolop: Phase 8 bug fix — grant the SELECT privilege create_report's
+-- RETURNING clause needs
+--
+-- create_report ends with `insert into reports (...) returning id into
+-- v_id`. Postgres requires SELECT privilege on any column named in a
+-- RETURNING list, independently of and in addition to INSERT privilege —
+-- create_reports.sql granted INSERT on reports to authenticated but
+-- explicitly revoked SELECT from every role including authenticated, and
+-- create_report is security invoker (runs as the calling authenticated
+-- role, not a privileged owner). Every call — for all three report
+-- kinds — failed with 42501 permission denied for table reports, after
+-- passing every business-logic check and reaching the insert itself.
+--
+-- Scoped to the id column only, and does not reopen the "no client read
+-- path" design from reports' own migration: reports still has no SELECT
+-- policy at all, so RLS continues to deny every direct SELECT (e.g. a
+-- plain `select id from reports` via PostgREST) regardless of this
+-- grant — a table privilege and a permissive policy are independent, and
+-- granting the former does not substitute for the latter being absent.
+-- What this grant unblocks is only the RETURNING clause inside the same
+-- INSERT statement: Postgres evaluates RETURNING visibility for INSERT
+-- against the INSERT policy's WITH CHECK expression, not against SELECT
+-- policies, and reports' WITH CHECK (reporter_id = auth.uid()) is
+-- satisfied by every row this function inserts, by construction.
+
+grant select (id) on public.reports to authenticated;

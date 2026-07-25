@@ -1,4 +1,4 @@
--- Feed Forward: profiles.country_code + profiles.preferred_language
+-- Zolop: profiles.country_code + profiles.preferred_language
 --
 -- Both are nullable: the table may already have rows from before this
 -- migration (this is an ALTER, not part of the original create), and

@@ -1,4 +1,4 @@
--- Feed Forward: legal consent tracking + marketing preferences
+-- Zolop: legal consent tracking + marketing preferences
 --
 -- Two tables, per the approved design:
 --

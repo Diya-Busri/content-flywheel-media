@@ -142,6 +142,19 @@ public = false
 file_size_limit = "50MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"]
 
+# The hosted-project bucket itself is created by
+# supabase/migrations/20260722100000_create_profile_media_storage.sql
+# (insert into storage.buckets) rather than here — this block only seeds
+# the same bucket for local `supabase start` development. Unlike every
+# other bucket above, this one is public (public = true) — see that
+# migration's own comment, and the Year 1 architecture audit §5A, for why
+# avatars/banners/brand logos intentionally use a different visibility
+# model than post/progress/recommendation media.
+[storage.buckets.profile-media]
+public = true
+file_size_limit = "8MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true

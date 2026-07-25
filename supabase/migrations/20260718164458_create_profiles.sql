@@ -1,4 +1,4 @@
--- Feed Forward: profiles table (Phase: authentication & profiles)
+-- Zolop: profiles table (Phase: authentication & profiles)
 --
 -- Scope is deliberately minimal — this is the only table this migration
 -- creates. Posts, follows, likes, notifications etc. are future migrations.

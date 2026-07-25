@@ -1,4 +1,4 @@
-// Feed Forward: account deletion.
+// Zolop: account deletion.
 //
 // Deleting an auth.users row requires the Supabase Admin API, which requires
 // the service-role key. That key must never reach a client (mobile or web),

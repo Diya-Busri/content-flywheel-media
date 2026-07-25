@@ -22,8 +22,8 @@ export const LEGAL_VERSIONS = {
  * [Placeholder: ...] in the document text, not be invented.
  */
 export const LEGAL_ENTITY_INFO = {
-  productName: 'Feed Forward',
-  brand: 'Content Flywheel',
-  website: 'feedforward.app',
-  copyright: '© 2026 Feed Forward',
+  productName: 'Zolop',
+  brand: 'Zolop',
+  website: 'zolop.co.uk',
+  copyright: '© 2026 Zolop',
 } as const;

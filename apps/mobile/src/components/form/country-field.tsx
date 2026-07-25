@@ -46,6 +46,7 @@ export function CountryField({ label, value, onChange, error }: CountryFieldProp
       <Pressable
         onPress={() => setVisible(true)}
         accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected ? selected.name : 'Select country'}${error ? `. ${error}` : ''}`}
         style={[
           styles.field,
           { backgroundColor: theme.backgroundElement, borderColor: error ? '#FF6B6B' : theme.border },

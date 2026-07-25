@@ -1,4 +1,4 @@
-# Feed Forward monorepo
+# Zolop monorepo
 
 pnpm workspace with two apps and one shared package:
 

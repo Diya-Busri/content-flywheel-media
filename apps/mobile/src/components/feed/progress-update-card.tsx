@@ -11,6 +11,7 @@ import { useFeed } from '@/lib/feed-context';
 import { BookmarkCommentRow } from './bookmark-comment-row';
 import { FeedItemHeader } from './feed-item-header';
 import { ProgressUpdateMedia } from './progress-update-media';
+import { PurposeBadge } from './purpose-badge';
 
 /**
  * Always renders — this is the persistent "this is a Progress Update, not
@@ -48,16 +49,24 @@ function ProgressBadge({ update }: { update: FeedProgressUpdate }) {
 export function ProgressUpdateCard({
   progressUpdate,
   isActive,
+  onDeleted,
 }: {
   progressUpdate: FeedProgressUpdate;
   isActive: boolean;
+  onDeleted?: () => void;
 }) {
   const { toggleBookmark } = useFeed();
 
   return (
     <View style={styles.card}>
-      <FeedItemHeader author={progressUpdate.author} itemId={progressUpdate.id} createdAt={progressUpdate.created_at} />
+      <FeedItemHeader
+        author={progressUpdate.author}
+        itemId={progressUpdate.id}
+        createdAt={progressUpdate.created_at}
+        onDeleted={onDeleted}
+      />
       <ProgressBadge update={progressUpdate} />
+      <PurposeBadge purpose={progressUpdate.purpose} />
       <ThemedText type="default" style={styles.body}>
         {progressUpdate.body}
       </ThemedText>

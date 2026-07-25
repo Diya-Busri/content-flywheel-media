@@ -40,7 +40,7 @@ export default function DeleteAccountScreen() {
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={[styles.warningBox, { borderColor: '#FF6B6B' }]}>
-              <Ionicons name="warning-outline" size={22} color="#FF6B6B" />
+              <Ionicons name="warning-outline" size={22} color={theme.error} />
               <ThemedText type="default" style={styles.warningText}>
                 Deleting your account is permanent. Your profile and account details are removed
                 immediately and this cannot be undone.

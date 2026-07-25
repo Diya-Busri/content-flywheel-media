@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { posts, usersById } from "@/lib/mock-data";
 import { rankPosts, summarizeFeedShift } from "@/lib/feed-engine";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { FeedStudioSettings } from "@/lib/types";
 
 export function LivePreview({ settings }: { settings: FeedStudioSettings }) {
@@ -35,7 +36,8 @@ export function LivePreview({ settings }: { settings: FeedStudioSettings }) {
               </div>
               <div
                 className={cn(
-                  "h-8 w-8 rounded-sm bg-gradient-to-br shrink-0 flex items-center justify-center",
+                  "h-8 w-8 rounded-sm shrink-0 flex items-center justify-center",
+                  getSeededMediaClass(post.id),
                   post.gradient,
                 )}
               >

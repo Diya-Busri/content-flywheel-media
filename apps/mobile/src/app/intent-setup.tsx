@@ -10,7 +10,6 @@ import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
 import { useGoals } from '@/lib/goal-context';
 
 const INTENT_OPTIONS = INTENT_TYPES.map((intent) => ({ slug: intent.slug, label: intent.label }));
@@ -18,7 +17,6 @@ const INTENT_OPTIONS = INTENT_TYPES.map((intent) => ({ slug: intent.slug, label:
 /** Task 9.11: moved out of app/onboarding/ alongside goal-setup.tsx —
  * see that file's comment for why. */
 export default function IntentSetupScreen() {
-  const { completeGoalOnboarding } = useAuth();
   const { setCurrentIntent, focusGoal } = useGoals();
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -29,21 +27,15 @@ export default function IntentSetupScreen() {
   const hasAnswer = Boolean(selectedSlug) || customText.trim().length > 0;
 
   // Task 9.11: reaching this screen no longer implies being mid-signup —
-  // completeGoalOnboarding() still records that this step is done (or
-  // deliberately skipped), but the outer guard no longer routes on that
-  // flag at all (Task 9.10), so nothing happens automatically anymore.
-  // Reached only via GoalOnboardingBanner → goal-setup.tsx now, so
-  // router.back() always returns to wherever the user actually came
-  // from rather than assuming a fixed destination.
-  async function finish() {
-    setIsSubmitting(true);
-    const result = await completeGoalOnboarding();
-    setIsSubmitting(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    router.back();
+  // the outer guard doesn't route on onboarding completion at all
+  // (Task 9.10), so nothing happens automatically once this flow ends.
+  //
+  // Onboarding redesign, Task 2 — this screen is no longer where the flow
+  // ends: goal-suggested-accounts.tsx is, and it now owns calling
+  // completeGoalOnboarding() itself (whether or not the user follows
+  // anyone there). finish() only forwards to it.
+  function finish() {
+    router.push('/goal-suggested-accounts');
   }
 
   async function handleContinue() {
@@ -61,7 +53,7 @@ export default function IntentSetupScreen() {
         return;
       }
     }
-    await finish();
+    finish();
   }
 
   return (

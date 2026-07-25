@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Profile } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import { useFeed } from '@/lib/feed-context';
 
@@ -52,14 +53,28 @@ export function FeedEmptyState({ suggestedAccounts }: { suggestedAccounts: Profi
 function SuggestedAccountRow({ account }: { account: Profile }) {
   const theme = useTheme();
   const { followUser } = useFeed();
+  const { isOnline } = useNetworkStatus();
   const [isFollowing, setIsFollowing] = useState(false);
   const [followed, setFollowed] = useState(false);
 
+  // F10 — this row had no offline pre-check at all, unlike the profile
+  // screen's own follow button. Uses the Alert-on-attempt pattern (shared
+  // by block/report/delete/save elsewhere) rather than the profile
+  // screen's disabled-button-plus-banner treatment, since this compact
+  // row has no room for a persistent banner.
   async function handleFollow() {
+    if (!isOnline) {
+      Alert.alert("You're offline", 'Connect to the internet to follow this account.');
+      return;
+    }
     setIsFollowing(true);
     const result = await followUser(account.id);
     setIsFollowing(false);
-    if (result.ok) setFollowed(true);
+    if (!result.ok) {
+      Alert.alert('Could not follow this account', result.error);
+      return;
+    }
+    setFollowed(true);
   }
 
   return (

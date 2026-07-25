@@ -36,7 +36,7 @@ export function ProfileContentList({
   const theme = useTheme();
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const { items, isLoading, isLoadingMore, error, loadMore } = useProfileFeed(
+  const { items, isLoading, isLoadingMore, error, loadMore, refresh } = useProfileFeed(
     contentIsAccessible ? authorId : null
   );
 
@@ -76,7 +76,9 @@ export function ProfileContentList({
     <FlashList<FeedItem>
       data={contentIsAccessible && !isLoading && !error ? items : []}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <FeedItemCard item={item} isActive={item.id === activeId} />}
+      renderItem={({ item }) => (
+        <FeedItemCard item={item} isActive={item.id === activeId} onDeleted={refresh} />
+      )}
       getItemType={(item) => item.kind}
       onViewableItemsChanged={({ viewableItems }) => {
         const firstViewable = viewableItems.find((token) => token.isViewable);

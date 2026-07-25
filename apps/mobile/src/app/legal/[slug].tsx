@@ -25,7 +25,7 @@ export default function LegalDocumentScreen() {
         options={{
           title: document?.title ?? 'Document',
           headerRight: () => (
-            <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button">
+            <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
               <Ionicons name="close" size={24} color={theme.text} />
             </Pressable>
           ),
@@ -51,7 +51,7 @@ export default function LegalDocumentScreen() {
         ) : (
           <ScrollView contentContainerStyle={styles.content}>
             <View style={[styles.draftBanner, { borderColor: '#FF6B6B' }]}>
-              <Ionicons name="warning-outline" size={16} color="#FF6B6B" />
+              <Ionicons name="warning-outline" size={16} color={theme.error} />
               <ThemedText type="smallBold" style={styles.draftBannerText}>
                 Draft — requires legal review before public launch.
               </ThemedText>

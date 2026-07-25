@@ -62,9 +62,12 @@ export function SideNav() {
       </ul>
       {!immersive && (
         <div className="mt-auto px-2 pt-6 text-xs text-fg-subtle leading-relaxed">
-          Feed Forward prototype
+          Zolop prototype
           <br />
-          Social media that works for you.
+          <span style={{ backgroundImage: "var(--gradient-brand)", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent" }}>
+            Discover
+          </span>{" "}
+          what&apos;s next.
         </div>
       )}
     </nav>

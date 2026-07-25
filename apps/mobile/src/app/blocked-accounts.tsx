@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BlockedAccount } from '@feedforward/shared';
+import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
@@ -22,7 +23,7 @@ import { useBlockedAccounts } from '@/lib/use-blocks';
  */
 export default function BlockedAccountsScreen() {
   const theme = useTheme();
-  const { accounts, isLoading, error, unblock } = useBlockedAccounts();
+  const { accounts, isLoading, error, refresh, unblock } = useBlockedAccounts();
   const [unblockingId, setUnblockingId] = useState<string | null>(null);
 
   async function handleUnblock(account: BlockedAccount) {
@@ -44,6 +45,7 @@ export default function BlockedAccountsScreen() {
             <ThemedText type="default" themeColor="textSecondary" style={styles.centerText}>
               {error}
             </ThemedText>
+            <PrimaryButton label="Try again" variant="secondary" onPress={refresh} />
           </View>
         ) : accounts.length === 0 ? (
           <View style={styles.center}>
@@ -58,7 +60,7 @@ export default function BlockedAccountsScreen() {
             </ThemedText>
           </View>
         ) : (
-          <FlatList<BlockedAccount>
+          <FlashList<BlockedAccount>
             data={accounts}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.list}

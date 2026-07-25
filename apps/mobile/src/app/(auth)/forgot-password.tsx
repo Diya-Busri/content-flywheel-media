@@ -57,7 +57,12 @@ export default function ForgotPasswordScreen() {
       <SafeAreaView style={styles.flex}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.content}>
-            <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backButton}>
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={styles.backButton}>
               <Ionicons name="chevron-back" size={22} color={theme.text} />
             </Pressable>
 

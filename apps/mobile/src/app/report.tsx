@@ -5,11 +5,15 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChipSelect, type ChipOption } from '@/components/form/chip-select';
+import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
+import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { useCreateReport } from '@/lib/use-reports';
 
 const MAX_DETAILS_LENGTH = 1000;
@@ -38,18 +42,35 @@ export default function ReportScreen() {
   const [details, setDetails] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { isShowingSuccess, showSuccess } = usePublishSuccess();
+  const { isOnline } = useNetworkStatus();
 
   async function handleSubmit() {
     if (!kind || !targetId || !reason || isSubmitting) return;
-    setIsSubmitting(true);
     setError(null);
+    if (!isOnline) {
+      setError("You're offline. Connect to the internet to submit this report.");
+      return;
+    }
+    setIsSubmitting(true);
     const result = await createReport({ kind, targetId, reason: reason as ReportReason, details });
     setIsSubmitting(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
+    await showSuccess();
     router.back();
+  }
+
+  if (isShowingSuccess) {
+    return (
+      <ThemedView style={styles.flex}>
+        <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
+          <PublishSuccessNotice message="Report submitted!" />
+        </SafeAreaView>
+      </ThemedView>
+    );
   }
 
   return (
@@ -82,7 +103,14 @@ export default function ReportScreen() {
             </ThemedText>
           ) : null}
 
-          <PrimaryButton label="Submit report" onPress={handleSubmit} isLoading={isSubmitting} disabled={!reason} />
+          {!isOnline ? <OfflineNotice message="You're offline. Connect to the internet to submit this report." /> : null}
+
+          <PrimaryButton
+            label="Submit report"
+            onPress={handleSubmit}
+            isLoading={isSubmitting}
+            disabled={!reason || !isOnline}
+          />
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

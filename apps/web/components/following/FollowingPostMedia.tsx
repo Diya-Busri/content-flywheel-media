@@ -6,6 +6,7 @@ import { Play, Volume2, VolumeX } from "lucide-react";
 import { mediaAssets } from "@/lib/media";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { FollowingPreferences, Post } from "@/lib/types";
 
 export function FollowingPostMedia({
@@ -105,7 +106,7 @@ function FollowingVideo({
           className="h-full w-full object-cover"
         />
       ) : (
-        <div className={cn("h-full w-full bg-gradient-to-br", post.gradient)} />
+        <div className={cn("h-full w-full", getSeededMediaClass(post.id), post.gradient)} />
       )}
 
       {!playing && (
@@ -149,7 +150,7 @@ function FollowingVideo({
 function FollowingPhoto({ post }: { post: Post }) {
   const asset = post.mediaAsset ? mediaAssets[post.mediaAsset] : null;
   if (!asset) {
-    return <div className={cn("aspect-[4/5] w-full bg-gradient-to-br", post.gradient)} />;
+    return <div className={cn("aspect-[4/5] w-full", getSeededMediaClass(post.id), post.gradient)} />;
   }
   return (
     <div className="relative aspect-[4/5] w-full overflow-hidden bg-black">
@@ -179,7 +180,8 @@ function FollowingCarousel({ post }: { post: Post }) {
           <div
             key={item.id}
             className={cn(
-              "flex h-full w-full shrink-0 snap-start items-end bg-gradient-to-br p-4",
+              "flex h-full w-full shrink-0 snap-start items-end p-4",
+              getSeededMediaClass(item.id),
               item.gradient,
             )}
           >
@@ -204,7 +206,8 @@ function FollowingTextCanvas({ post }: { post: Post }) {
   return (
     <div
       className={cn(
-        "flex min-h-56 w-full items-center justify-center bg-gradient-to-br p-8",
+        "flex min-h-56 w-full items-center justify-center p-8",
+        getSeededMediaClass(post.id),
         post.gradient,
       )}
     >

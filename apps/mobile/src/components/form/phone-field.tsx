@@ -44,6 +44,7 @@ export function PhoneField({ label, countryCode, value, onChangeText, error, hel
           value={value}
           onChangeText={onChangeText}
           editable={Boolean(countryCode)}
+          accessibilityLabel={error ? `${label}. ${error}` : helperText ? `${label}. ${helperText}` : label}
           placeholder={countryCode ? 'Phone number' : 'Select a country first'}
           placeholderTextColor={theme.textSecondary}
           keyboardType="phone-pad"

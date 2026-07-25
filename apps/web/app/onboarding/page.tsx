@@ -74,7 +74,7 @@ export default function OnboardingPage() {
             <div className="h-16 w-16 rounded-full bg-accent/10 text-accent flex items-center justify-center mb-6">
               <span className="text-2xl font-extrabold">F</span>
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight mb-3">Welcome to Feed Forward</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight mb-3">Welcome to Zolop</h1>
             <p className="text-fg-muted max-w-sm leading-relaxed">
               A few quick questions to set up your feed. You can change any of this later in Feed
               Studio.

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { mediaAssets } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { Post } from "@/lib/types";
 
 interface PhotoPostProps {
@@ -13,7 +14,7 @@ export function PhotoPost({ post, isActive, priority }: PhotoPostProps) {
   const asset = post.mediaAsset ? mediaAssets[post.mediaAsset] : null;
 
   if (!asset) {
-    return <div className={cn("absolute inset-0 bg-gradient-to-br", post.gradient)} />;
+    return <div className={cn("absolute inset-0", getSeededMediaClass(post.id), post.gradient)} />;
   }
 
   return (

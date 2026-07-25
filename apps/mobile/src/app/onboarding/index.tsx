@@ -212,6 +212,8 @@ export default function ProfileSetupScreen() {
                 onValueChange={setIsPrivate}
                 trackColor={{ true: theme.accent, false: theme.border }}
                 thumbColor="#FFFFFF"
+                accessibilityRole="switch"
+                accessibilityState={{ checked: isPrivate }}
               />
             </View>
 

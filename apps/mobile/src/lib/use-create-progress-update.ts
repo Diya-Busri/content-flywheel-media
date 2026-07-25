@@ -1,4 +1,10 @@
-import { createProgressUpdateSchema, getGoalType, type GoalStage, type UserGoal } from '@feedforward/shared';
+import {
+  createProgressUpdateSchema,
+  getGoalType,
+  type GoalStage,
+  type PostPurpose,
+  type UserGoal,
+} from '@feedforward/shared';
 import { useCallback } from 'react';
 
 import type { ActionResult } from '@/lib/auth-context';
@@ -30,6 +36,11 @@ export type CreateProgressUpdateParams = {
   body: string;
   goal: UserGoal | null;
   stageTo: GoalStage | null;
+  /** Optional structured purpose tag (Phase 7, Task 7.2) — accepted and
+   * threaded through to create_progress_update, but nothing in the
+   * composer UI sets this yet (no picker exists — that's a later task).
+   * Optional so every existing call site keeps working unchanged. */
+  purpose?: PostPurpose | null;
 };
 
 /**
@@ -46,7 +57,7 @@ export function useCreateProgressUpdate() {
   const userId = session?.user.id ?? null;
 
   const createProgressUpdate = useCallback(
-    async ({ body, goal, stageTo }: CreateProgressUpdateParams): Promise<ActionResult> => {
+    async ({ body, goal, stageTo, purpose = null }: CreateProgressUpdateParams): Promise<ActionResult> => {
       if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
 
       const goalLabel = goal ? resolveGoalLabel(goal) : null;
@@ -55,6 +66,7 @@ export function useCreateProgressUpdate() {
         userGoalId: goal?.id ?? null,
         goalLabel,
         stageTo,
+        purpose,
         media: [],
       });
       if (!parsed.success) {
@@ -67,6 +79,7 @@ export function useCreateProgressUpdate() {
         p_goal_label: parsed.data.goalLabel ?? null,
         p_stage_to: parsed.data.stageTo ?? null,
         p_media: [],
+        p_purpose: parsed.data.purpose ?? null,
       });
 
       if (error) return { ok: false, error: friendlyError(error, 'Could not share your update.') };

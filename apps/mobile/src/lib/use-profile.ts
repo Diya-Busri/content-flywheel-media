@@ -1,9 +1,10 @@
-import type { Profile } from '@feedforward/shared';
-import { useCallback, useEffect, useState } from 'react';
+import type { ProfileWithLinks } from '@feedforward/shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ActionResult } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
+import { useFollowAccount } from '@/lib/use-follow';
 
 export type FollowStatus = 'none' | 'pending' | 'accepted';
 
@@ -19,24 +20,35 @@ function friendlyError(error: unknown, fallback: string): string {
  * A single other-user profile plus the viewer's own follow relationship to
  * them — the data a public profile screen needs. Deliberately independent
  * of feed-context.tsx: this screen has its own local "am I following them"
- * state, not a shared feed-item list to keep in sync, so there's nothing
- * here that belongs in the feed provider. follow()/unfollow() are plain
- * direct `follows` table calls — the same RLS (self-only insert, either-
- * participant delete) that already backs feed-context.tsx's own
- * followUser, just not routed through it.
+ * state (the three-state pending/accepted/none label), not a shared
+ * feed-item list to keep in sync, so that state itself has no reason to
+ * live in the feed provider. follow()/unfollow() route through
+ * useFollowAccount() — the same single implementation feed-context.tsx's
+ * own followUser also routes through (Task 1.1) — and layer this screen's
+ * own optimistic status guess and reload-to-reconcile on top of it.
  */
 export function useProfile(username: string | undefined) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const { follow: followAccount, unfollow: unfollowAccount } = useFollowAccount();
 
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<ProfileWithLinks | null>(null);
   const [followStatus, setFollowStatus] = useState<FollowStatus>('none');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
 
+  // F9 (Year 1.5 frontend audit) — guards against a stale response
+  // overwriting a fresher one if `username` changes while a previous
+  // load() is still in flight (e.g. this hook's screen instance getting
+  // reused for a different profile). Same request-token pattern already
+  // used by sign-up.tsx's username-availability check, applied here
+  // since load() is a shared callback rather than a single effect body.
+  const loadRequestId = useRef(0);
+
   const load = useCallback(async () => {
     if (!supabase || !username) return;
+    const thisRequest = ++loadRequestId.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -48,7 +60,8 @@ export function useProfile(username: string | undefined) {
         p_username: username,
       });
       if (profileError) throw profileError;
-      const profileRow = (profileRows as Profile[] | null)?.[0] ?? null;
+      if (loadRequestId.current !== thisRequest) return;
+      const profileRow = (profileRows as ProfileWithLinks[] | null)?.[0] ?? null;
       if (!profileRow) {
         setProfile(null);
         setError('This profile could not be found.');
@@ -65,14 +78,16 @@ export function useProfile(username: string | undefined) {
           .eq('followee_id', nextProfile.id)
           .maybeSingle();
         if (followError) throw followError;
+        if (loadRequestId.current !== thisRequest) return;
         setFollowStatus((followRow?.status as FollowStatus | undefined) ?? 'none');
       } else {
         setFollowStatus('none');
       }
     } catch (err) {
+      if (loadRequestId.current !== thisRequest) return;
       setError(friendlyError(err, 'Could not load this profile.'));
     } finally {
-      setIsLoading(false);
+      if (loadRequestId.current === thisRequest) setIsLoading(false);
     }
   }, [username, userId]);
 
@@ -84,42 +99,36 @@ export function useProfile(username: string | undefined) {
   }, [load]);
 
   const follow = useCallback(async (): Promise<ActionResult> => {
-    if (!supabase || !userId || !profile) return { ok: false, error: 'Not signed in.' };
+    if (!userId || !profile) return { ok: false, error: 'Not signed in.' };
     setIsMutating(true);
     const previousStatus = followStatus;
     // Optimistic — the follows_set_initial_status trigger decides pending
     // vs accepted server-side; 'pending' is the safe optimistic guess for
     // a private account, corrected by the reload below either way.
     setFollowStatus(profile.is_private ? 'pending' : 'accepted');
-    const { error: insertError } = await supabase
-      .from('follows')
-      .insert({ follower_id: userId, followee_id: profile.id });
+    const result = await followAccount(profile.id);
     setIsMutating(false);
-    if (insertError) {
+    if (!result.ok) {
       setFollowStatus(previousStatus);
-      return { ok: false, error: friendlyError(insertError, 'Could not follow this account.') };
+      return result;
     }
     await load();
     return { ok: true };
-  }, [profile, userId, followStatus, load]);
+  }, [profile, userId, followStatus, load, followAccount]);
 
   const unfollow = useCallback(async (): Promise<ActionResult> => {
-    if (!supabase || !userId || !profile) return { ok: false, error: 'Not signed in.' };
+    if (!userId || !profile) return { ok: false, error: 'Not signed in.' };
     setIsMutating(true);
     const previousStatus = followStatus;
     setFollowStatus('none');
-    const { error: deleteError } = await supabase
-      .from('follows')
-      .delete()
-      .eq('follower_id', userId)
-      .eq('followee_id', profile.id);
+    const result = await unfollowAccount(profile.id);
     setIsMutating(false);
-    if (deleteError) {
+    if (!result.ok) {
       setFollowStatus(previousStatus);
-      return { ok: false, error: friendlyError(deleteError, 'Could not update this follow.') };
+      return result;
     }
     return { ok: true };
-  }, [profile, userId, followStatus]);
+  }, [profile, userId, followStatus, unfollowAccount]);
 
   return {
     profile,

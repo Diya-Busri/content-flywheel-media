@@ -6,9 +6,12 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CommentRow } from '@/components/comments/comment-row';
+import { OfflineNotice } from '@/components/form/offline-notice';
+import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import type { Comment } from '@/lib/use-comments';
 import { useComments } from '@/lib/use-comments';
@@ -36,22 +39,39 @@ export default function CommentsScreen() {
     error: loadError,
     isSubmitting,
     isItemAuthor,
+    refresh,
     loadMore,
     addComment,
+    deleteComment,
     toggleAcknowledgment,
   } = useComments(feedItemId ?? null);
 
-  const canPost = draft.trim().length > 0 && !isSubmitting;
+  const { isOnline } = useNetworkStatus();
+
+  const canPost = draft.trim().length > 0 && !isSubmitting && isOnline;
 
   async function handlePost() {
-    if (!canPost) return;
+    if (draft.trim().length === 0 || isSubmitting) return;
     setError(null);
+    if (!isOnline) {
+      setError("You're offline. Connect to the internet to comment.");
+      return;
+    }
     const result = await addComment(draft);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     setDraft('');
+  }
+
+  // F9.5 — deleteComment does the actual write; this screen owns
+  // refreshing its own list afterward, the same "surface owns its own
+  // refresh" split every other delete flow in this phase follows.
+  async function handleDeleteComment(commentId: string) {
+    const result = await deleteComment(commentId);
+    if (result.ok) await refresh();
+    return result;
   }
 
   return (
@@ -90,6 +110,8 @@ export default function CommentsScreen() {
             </ThemedText>
           ) : null}
 
+          {!isOnline ? <OfflineNotice message="You're offline. Connect to the internet to comment." /> : null}
+
           {isLoading ? (
             <View style={styles.center}>
               <ActivityIndicator />
@@ -99,6 +121,7 @@ export default function CommentsScreen() {
               <ThemedText type="small" style={styles.errorText}>
                 {loadError}
               </ThemedText>
+              <PrimaryButton label="Try again" variant="secondary" onPress={refresh} />
             </View>
           ) : comments.length === 0 ? (
             <View style={styles.center}>
@@ -111,7 +134,12 @@ export default function CommentsScreen() {
               data={comments}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
-                <CommentRow comment={item} canAcknowledge={isItemAuthor} onToggleAcknowledge={toggleAcknowledgment} />
+                <CommentRow
+                  comment={item}
+                  canAcknowledge={isItemAuthor}
+                  onToggleAcknowledge={toggleAcknowledgment}
+                  onDelete={handleDeleteComment}
+                />
               )}
               onEndReached={hasMore ? loadMore : undefined}
               onEndReachedThreshold={0.5}
@@ -131,7 +159,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: Spacing.two,
     padding: Spacing.three,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   input: {
     flex: 1,
@@ -153,6 +181,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
+    gap: Spacing.two,
   },
   footer: {
     paddingVertical: Spacing.four,

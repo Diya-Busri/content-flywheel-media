@@ -1,19 +1,20 @@
 {
   "expo": {
-    "name": "Feed Forward",
-    "slug": "feed-forward",
+    "name": "Zolop",
+    "slug": "zolop",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "feedforward",
+    "scheme": "zolop",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#08090A",
+    "backgroundColor": "#0B0D18",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "uk.co.zolop.app"
     },
     "android": {
+      "package": "uk.co.zolop.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0D18",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -29,14 +30,23 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#08090A",
+          "backgroundColor": "#0B0D18",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
       "expo-secure-store",
       "@react-native-community/datetimepicker",
-      "expo-localization"
+      "expo-localization",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Zolop needs access to your photos to attach an image to a recommendation.",
+          "cameraPermission": "Zolop needs access to your camera to record a video for your post.",
+          "microphonePermission": "Zolop needs access to your microphone to record audio for your video."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -13,8 +13,8 @@ import { interactivePosts as seedPosts, defaultInteractiveParticipation } from "
 import { getEffectiveStatus } from "./interactive-engine";
 import type { InteractiveParticipation, InteractivePost } from "./types";
 
-const POSTS_KEY = "feed-forward:interactive-posts";
-const PARTICIPATION_KEY = "feed-forward:interactive-participation";
+const POSTS_KEY = "zolop:interactive-posts";
+const PARTICIPATION_KEY = "zolop:interactive-participation";
 const CURRENT_USER_ID = "u-current";
 
 interface InteractiveContextValue {

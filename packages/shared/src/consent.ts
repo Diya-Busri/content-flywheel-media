@@ -7,7 +7,8 @@
  */
 export const CONSENT_VERSIONS = {
   contentAnalysis: "1.0",
+  contentFlywheel: "1.0",
 } as const;
 
-export const CONSENT_TYPES = ["content_analysis"] as const;
+export const CONSENT_TYPES = ["content_analysis", "content_flywheel"] as const;
 export type ConsentType = (typeof CONSENT_TYPES)[number];

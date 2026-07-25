@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PrimaryButton } from '@/components/form/primary-button';
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -62,6 +63,7 @@ export default function NotificationsScreen() {
             <ThemedText type="default" themeColor="textSecondary" style={styles.centerText}>
               {error}
             </ThemedText>
+            <PrimaryButton label="Try again" variant="secondary" onPress={refresh} />
           </View>
         ) : notifications.length === 0 ? (
           <View style={styles.center}>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { Post } from "@/lib/types";
 
 export function PostMedia({ post }: { post: Post }) {
@@ -12,7 +13,8 @@ export function PostMedia({ post }: { post: Post }) {
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-md bg-gradient-to-br p-8 min-h-[220px]",
+          "flex items-center justify-center rounded-md p-8 min-h-[220px]",
+          getSeededMediaClass(post.id),
           post.gradient,
         )}
       >
@@ -35,7 +37,8 @@ export function PostMedia({ post }: { post: Post }) {
               <div
                 key={item.id}
                 className={cn(
-                  "min-w-full aspect-[4/5] bg-gradient-to-br flex items-end p-4",
+                  "min-w-full aspect-[4/5] flex items-end p-4",
+                  getSeededMediaClass(item.id),
                   item.gradient,
                 )}
               >
@@ -71,8 +74,9 @@ export function PostMedia({ post }: { post: Post }) {
   return (
     <div
       className={cn(
-        "relative rounded-md overflow-hidden bg-gradient-to-br flex items-center justify-center",
+        "relative rounded-md overflow-hidden flex items-center justify-center",
         post.format === "video" ? "aspect-[4/5]" : "aspect-square",
+        getSeededMediaClass(post.id),
         post.gradient,
       )}
     >

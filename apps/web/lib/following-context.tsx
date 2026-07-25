@@ -11,9 +11,9 @@ import {
 } from "react";
 import type { FollowingPreferences } from "./types";
 
-const PREFS_KEY = "feed-forward:following-preferences";
-const LAST_VISIT_KEY = "feed-forward:following-last-visit";
-const LAST_VIEWED_KEY = "feed-forward:following-last-viewed-post";
+const PREFS_KEY = "zolop:following-preferences";
+const LAST_VISIT_KEY = "zolop:following-last-visit";
+const LAST_VIEWED_KEY = "zolop:following-last-viewed-post";
 
 export const defaultFollowingPreferences: FollowingPreferences = {
   closeFriendsPriority: true,

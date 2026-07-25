@@ -6,11 +6,16 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChipSelect, type ChipOption } from '@/components/form/chip-select';
+import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
+import { useNetworkStatus } from '@/hooks/use-network-status';
+import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { useTheme } from '@/hooks/use-theme';
 import { useFeed } from '@/lib/feed-context';
 import { useCreateFeedListing } from '@/lib/use-create-listing';
@@ -43,18 +48,26 @@ const COPY: Record<
     titlePlaceholder: 'What do you need help with?',
     descriptionPlaceholder: 'Describe what you need...',
   },
+  offer: {
+    subtitle: 'List something you offer — a service, a product, a paid collaboration. Internally listed only, no outside link.',
+    titlePlaceholder: "What's the offer?",
+    descriptionPlaceholder: 'Describe what you offer...',
+  },
 };
 
 /**
- * One composer for both Opportunity and Help Request, parameterized by
- * `kind` — the two thin route files under app/(tabs)/create/ each render
- * this with a different kind prop, rather than duplicating the screen.
- * Mirrors create/recommendation.tsx's structure (goal picker → main text
- * field with counter/validation → audience disclosure → Post), with a
- * network/discoverable visibility toggle in place of Recommendation's
- * hardcoded-discoverable default — Opportunity/Help Request are the first
- * kinds where the author actually chooses this, per feed_items' own
- * original design comment.
+ * One composer for Opportunity, Help Request, and (Phase 14) Offer,
+ * parameterized by `kind` — the three thin route files under
+ * app/(tabs)/create/ each render this with a different kind prop, rather
+ * than duplicating the screen. Mirrors create/recommendation.tsx's
+ * structure (goal picker → main text field with counter/validation →
+ * audience disclosure → Post), with a network/discoverable visibility
+ * toggle in place of Recommendation's hardcoded-discoverable default —
+ * Opportunity/Help Request/Offer are the kinds where the author actually
+ * chooses this, per feed_items' own original design comment. The Link
+ * field is hidden for Offer — offers are internally listed only
+ * (create_feed_listing rejects a non-null link_url for that kind, see
+ * 20260730130000) — everything else about the form is identical.
  */
 export function ListingComposer({ kind }: { kind: ListingKind }) {
   const theme = useTheme();
@@ -75,8 +88,18 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
     [categorySlug]
   );
 
+  const hasUnsavedChanges = title.trim().length > 0 || description.trim().length > 0 || linkUrl.trim().length > 0;
+
+  const { isOnline } = useNetworkStatus();
+  const { isShowingSuccess, showSuccess } = usePublishSuccess();
+  useConfirmDiscard(hasUnsavedChanges);
+
   async function handlePost() {
     if (title.trim().length === 0 || description.trim().length === 0 || isSubmitting) return;
+    if (!isOnline) {
+      setError("You're offline. Connect to the internet to publish.");
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     const result = await createFeedListing({
@@ -97,11 +120,24 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
     setLinkUrl('');
     setCategorySlug(NO_CATEGORY_SLUG);
     setVisibility('network');
+    // F3: brief in-screen confirmation before navigating away — see
+    // usePublishSuccess's own comment.
+    await showSuccess();
     // Same targeted-refresh-before-navigating pattern as every other
     // composer (Progress Update, Recommendation) — see their own comments.
     await refresh();
     setIsSubmitting(false);
     router.replace('/(tabs)');
+  }
+
+  if (isShowingSuccess) {
+    return (
+      <ThemedView style={styles.flex}>
+        <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
+          <PublishSuccessNotice message="Posted!" />
+        </SafeAreaView>
+      </ThemedView>
+    );
   }
 
   return (
@@ -146,15 +182,17 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
             {description.length} / {MAX_DESCRIPTION_LENGTH}
           </ThemedText>
 
-          <TextField
-            label="Link (optional)"
-            value={linkUrl}
-            onChangeText={setLinkUrl}
-            placeholder="https://..."
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
+          {kind !== 'offer' ? (
+            <TextField
+              label="Link (optional)"
+              value={linkUrl}
+              onChangeText={setLinkUrl}
+              placeholder="https://..."
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+            />
+          ) : null}
 
           <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
             Who can see this
@@ -180,11 +218,14 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
             </ThemedText>
           </View>
 
+          {!isOnline ? <OfflineNotice /> : null}
+
           <PrimaryButton
             label="Post"
+            loadingLabel="Posting"
             onPress={handlePost}
             isLoading={isSubmitting}
-            disabled={title.trim().length === 0 || description.trim().length === 0}
+            disabled={title.trim().length === 0 || description.trim().length === 0 || !isOnline}
           />
         </ScrollView>
       </SafeAreaView>

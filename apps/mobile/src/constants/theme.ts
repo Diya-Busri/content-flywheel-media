@@ -1,7 +1,7 @@
 /**
- * Feed Forward design tokens. Mirrors the palette used in apps/web
+ * Zolop design tokens. Mirrors the palette used in apps/web
  * (app/globals.css) so the two surfaces read as one product — dark-first,
- * restrained lime accent, high contrast.
+ * purple-to-cyan gradient brand, high contrast.
  */
 
 import '@/global.css';
@@ -10,30 +10,54 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#0A0B0D',
-    textSecondary: '#5B5D66',
+    text: '#0B0D18',
+    textSecondary: '#5B5D7A',
     background: '#FFFFFF',
-    backgroundElement: '#F4F4F5',
-    backgroundSelected: '#E7E8EA',
-    border: '#E4E4E7',
-    accent: '#7FA300',
-    accentForeground: '#0A0B02',
+    backgroundElement: '#F3F1FA',
+    backgroundSelected: '#E7E3F5',
+    border: '#E1DEF0',
+    accent: '#7C3AED',
+    accentForeground: '#FFFFFF',
     success: '#10B981',
+    // Frontend audit F0/F1 (Year 1.5) — the shared error/danger token.
+    // Added because every screen that shows an error string was
+    // hardcoding this same literal independently (43 call sites,
+    // confirmed by audit). This is additive only: no existing call site
+    // is migrated to it yet — that replacement pass is F7, deliberately
+    // kept separate so this token addition carries zero visual risk.
+    error: '#FF6B6B',
   },
   dark: {
-    text: '#F5F6F7',
-    textSecondary: '#A3A5AC',
-    background: '#08090A',
-    backgroundElement: '#141518',
-    backgroundSelected: '#1B1C20',
-    border: '#26272C',
-    accent: '#CDFA3F',
-    accentForeground: '#0A0B02',
+    text: '#FFFFFF',
+    textSecondary: '#A3A8C2',
+    background: '#0B0D18',
+    backgroundElement: '#141726',
+    backgroundSelected: '#1C2036',
+    border: '#262B45',
+    accent: '#7C3AED',
+    accentForeground: '#FFFFFF',
     success: '#10B981',
+    error: '#FF6B6B',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+/**
+ * Brand palette and gradient — the source of truth for the Zolop wordmark
+ * and any gradient-driven UI (e.g. the logo mark). Referenced by shared
+ * tokens rather than hardcoded per-component, so the brand gradient only
+ * ever needs to change in one place.
+ */
+export const BrandColors = {
+  purple: '#7C3AED',
+  blue: '#3B82F6',
+  cyan: '#22D3EE',
+  green: '#10B981',
+  white: '#FFFFFF',
+} as const;
+
+export const BrandGradient = [BrandColors.purple, BrandColors.blue, BrandColors.cyan] as const;
 
 export const Fonts = Platform.select({
   ios: {

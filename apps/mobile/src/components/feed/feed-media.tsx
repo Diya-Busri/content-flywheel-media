@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { FeedPost } from '@feedforward/shared';
+import { useEvent } from 'expo';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ThemedText } from '@/components/themed-text';
@@ -113,37 +115,84 @@ export function CarouselMedia({ media }: { media: FeedPost['media'] }) {
   );
 }
 
-/** Exported so ProgressUpdateMedia can reuse it directly — see
- * SingleImageMedia's comment for why this is safe to share. */
+/**
+ * Exported so ProgressUpdateMedia can reuse it directly — see
+ * SingleImageMedia's comment for why this is safe to share.
+ *
+ * `variant` defaults to `'card'`, which is byte-for-byte today's existing
+ * behavior (always muted, no tap handling, no buffering/failure overlay) —
+ * every pre-Task-4.3 call site omits this prop entirely, so nothing about
+ * the Home feed or profile feed changes. `'fullscreen'` (Task 4.3, the
+ * dedicated video feed screen) adds three things on top of the same
+ * isActive-gated playback: tap-to-pause (local state, reset whenever this
+ * item (re)becomes active — scrolling back to a video resumes autoplay
+ * rather than staying stuck paused from an earlier tap), a mute/unmute
+ * button (local state, starts muted), and a status-driven loading/failure
+ * overlay (via expo-video's statusChange event, retry re-invokes
+ * player.replace(url)).
+ */
 export function VideoMedia({
   url,
   posterUrl,
   aspectRatio,
   isActive,
+  variant = 'card',
 }: {
   url: string | null;
   posterUrl: string | null;
   aspectRatio: number;
   isActive: boolean;
+  variant?: 'card' | 'fullscreen';
 }) {
   const theme = useTheme();
+  const [isPaused, setIsPaused] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  // Resets isPaused whenever this item transitions into becoming active —
+  // "adjusting state during rendering" (see the React docs on when this
+  // replaces an effect) rather than an effect calling setState, since
+  // there's nothing external to synchronize here, only a derived reset.
+  const [prevIsActive, setPrevIsActive] = useState(isActive);
+  if (isActive !== prevIsActive) {
+    setPrevIsActive(isActive);
+    if (isActive) setIsPaused(false);
+  }
+
   const player = useVideoPlayer(url ?? '', (instance) => {
     instance.loop = true;
     instance.muted = true;
   });
+  const { status } = useEvent(player, 'statusChange', { status: player.status });
 
   useEffect(() => {
     if (!url) return;
-    if (isActive) {
+    if (isActive && !isPaused) {
       player.play();
     } else {
       player.pause();
     }
-  }, [isActive, player, url]);
+  }, [isActive, isPaused, player, url]);
+
+  function toggleMute() {
+    const next = !isMuted;
+    // expo-video's VideoPlayer is a mutable native handle, not
+    // React-managed state — instance.muted is already set this same way
+    // inside useVideoPlayer's own setup callback above. The
+    // react-hooks/immutability rule can't distinguish that from mutating
+    // actual React state, so it's a false positive for this SDK.
+    // eslint-disable-next-line react-hooks/immutability
+    player.muted = next;
+    setIsMuted(next);
+  }
+
+  const containerStyle = [
+    styles.mediaContainer,
+    variant === 'fullscreen' ? styles.fullscreenContainer : { aspectRatio },
+    { backgroundColor: theme.backgroundElement },
+  ];
 
   if (!url) {
     return (
-      <View style={[styles.mediaContainer, { aspectRatio, backgroundColor: theme.backgroundElement }]}>
+      <View style={containerStyle}>
         {posterUrl ? (
           <Image source={{ uri: posterUrl }} style={styles.fill} contentFit="cover" cachePolicy="memory-disk" />
         ) : null}
@@ -151,8 +200,8 @@ export function VideoMedia({
     );
   }
 
-  return (
-    <View style={[styles.mediaContainer, { aspectRatio, backgroundColor: theme.backgroundElement }]}>
+  const media = (
+    <View style={containerStyle}>
       {!isActive && posterUrl ? (
         <Image
           source={{ uri: posterUrl }}
@@ -168,8 +217,56 @@ export function VideoMedia({
         nativeControls={false}
         fullscreenOptions={{ enable: false }}
       />
+      {variant === 'fullscreen' && status === 'loading' ? (
+        <View style={styles.overlayCenter} pointerEvents="none" testID="video-loading-indicator">
+          <ActivityIndicator size="small" color="#fff" />
+        </View>
+      ) : null}
+      {variant === 'fullscreen' && status === 'error' ? (
+        <View style={styles.overlayCenter}>
+          <Pressable
+            onPress={() => player.replace(url)}
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading video"
+            style={styles.retryButton}>
+            <Ionicons name="refresh" size={22} color="#fff" />
+            <ThemedText type="small" style={styles.retryText}>
+              Couldn&apos;t load — tap to retry
+            </ThemedText>
+          </Pressable>
+        </View>
+      ) : null}
+      {variant === 'fullscreen' && isPaused && status !== 'error' ? (
+        <View style={styles.overlayCenter} pointerEvents="none">
+          <Ionicons name="play" size={44} color="#fff" />
+        </View>
+      ) : null}
+      {variant === 'fullscreen' ? (
+        <Pressable
+          onPress={toggleMute}
+          accessibilityRole="button"
+          accessibilityLabel={isMuted ? 'Unmute video' : 'Mute video'}
+          hitSlop={8}
+          style={styles.muteButton}>
+          <Ionicons name={isMuted ? 'volume-mute' : 'volume-high'} size={20} color="#fff" />
+        </Pressable>
+      ) : null}
     </View>
   );
+
+  if (variant === 'fullscreen') {
+    return (
+      <Pressable
+        onPress={() => setIsPaused((paused) => !paused)}
+        accessibilityRole="button"
+        accessibilityLabel={isPaused ? 'Play video' : 'Pause video'}
+        style={styles.fullscreenTapArea}>
+        {media}
+      </Pressable>
+    );
+  }
+
+  return media;
 }
 
 export function TextPostBackground({ caption }: { caption: string | null }) {
@@ -199,6 +296,37 @@ const styles = StyleSheet.create({
   poster: {
     position: 'absolute',
     zIndex: 1,
+  },
+  fullscreenContainer: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 0,
+  },
+  fullscreenTapArea: {
+    width: '100%',
+    height: '100%',
+  },
+  overlayCenter: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryButton: {
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  retryText: {
+    color: '#fff',
+  },
+  muteButton: {
+    position: 'absolute',
+    top: Spacing.four,
+    right: Spacing.three,
+    padding: Spacing.two,
   },
   dots: {
     flexDirection: 'row',

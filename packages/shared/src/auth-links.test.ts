@@ -32,12 +32,25 @@ describe("parseAuthLinkParams", () => {
     expect(params.accessToken).toBe("tok");
   });
 
-  it("captures error_code and error_description for an expired or reused link", () => {
+  it("captures error_code and error_description for an expired or reused link, from the query string", () => {
     const params = parseAuthLinkParams(
       "http://localhost:8082/?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"
     );
     expect(params.errorCode).toBe("otp_expired");
     expect(params.errorDescription).toBe("Email link is invalid or has expired");
+  });
+
+  it("captures error_code and error_description for an expired or reused link, from the URL fragment", () => {
+    const params = parseAuthLinkParams(
+      "http://localhost:8082/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"
+    );
+    expect(params.errorCode).toBe("otp_expired");
+    expect(params.errorDescription).toBe("Email link is invalid or has expired");
+  });
+
+  it("falls back to the bare error param as errorCode when error_code is absent", () => {
+    const params = parseAuthLinkParams("http://localhost:8082/?error=access_denied");
+    expect(params.errorCode).toBe("access_denied");
   });
 
   it("returns all-null params for a URL with no auth params", () => {

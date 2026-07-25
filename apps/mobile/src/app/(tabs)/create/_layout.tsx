@@ -17,6 +17,13 @@ export default function CreateLayout() {
       <Stack.Screen name="recommendation" options={{ headerShown: true, title: 'Recommendation' }} />
       <Stack.Screen name="opportunity" options={{ headerShown: true, title: 'Opportunity' }} />
       <Stack.Screen name="help-request" options={{ headerShown: true, title: 'Help Request' }} />
+      {/* F3 (Year 1.5 frontend audit) — poll/offer previously had no entry
+          here, so each fell back to this Stack's own default (no explicit
+          screenOptions set on it, so headerShown defaults to true) with an
+          auto-generated title instead of a clean one. Explicit entries
+          bring them in line with every sibling composer. */}
+      <Stack.Screen name="poll" options={{ headerShown: true, title: 'Poll' }} />
+      <Stack.Screen name="offer" options={{ headerShown: true, title: 'Offer' }} />
     </Stack>
   );
 }

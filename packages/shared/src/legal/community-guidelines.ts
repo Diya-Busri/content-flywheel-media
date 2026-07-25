@@ -3,7 +3,7 @@ import type { LegalDocument } from './types';
 
 /**
  * DRAFT — requires legal review before public launch. This is original
- * placeholder content written for Feed Forward's implementation-ready
+ * placeholder content written for Zolop's implementation-ready
  * consent foundation. It is not a finished or lawyer-approved legal
  * document, and bracketed placeholders mark anything that needs legal or
  * trust & safety input before this can be relied on.
@@ -37,7 +37,7 @@ export const COMMUNITY_GUIDELINES: LegalDocument = {
     },
     {
       heading: 'Scams, spam and impersonation',
-      body: 'Do not use Feed Forward to run scams, distribute spam, or impersonate another person, brand, or organisation in a misleading way.',
+      body: 'Do not use Zolop to run scams, distribute spam, or impersonate another person, brand, or organisation in a misleading way.',
     },
     {
       heading: 'Privacy violations and doxxing',

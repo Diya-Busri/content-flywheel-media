@@ -34,7 +34,12 @@ export function EngagementRow({
 
   return (
     <View style={styles.row}>
-      <Pressable onPress={onToggleLike} accessibilityRole="button" style={styles.action}>
+      <Pressable
+        onPress={onToggleLike}
+        accessibilityRole="button"
+        accessibilityLabel={`${post.liked ? 'Unlike' : 'Like'}. ${post.like_count} ${post.like_count === 1 ? 'like' : 'likes'}.`}
+        accessibilityState={{ selected: post.liked }}
+        style={styles.action}>
         <Ionicons
           name={post.liked ? 'heart' : 'heart-outline'}
           size={22}
@@ -56,14 +61,23 @@ export function EngagementRow({
         </ThemedText>
       </Pressable>
 
-      <Pressable onPress={onShare} accessibilityRole="button" style={styles.action}>
+      <Pressable
+        onPress={onShare}
+        accessibilityRole="button"
+        accessibilityLabel={`Share. ${post.share_count} ${post.share_count === 1 ? 'share' : 'shares'}.`}
+        style={styles.action}>
         <Ionicons name="paper-plane-outline" size={20} color={theme.text} />
         <ThemedText type="small" themeColor="textSecondary">
           {formatCount(post.share_count)}
         </ThemedText>
       </Pressable>
 
-      <Pressable onPress={onToggleBookmark} accessibilityRole="button" style={styles.action}>
+      <Pressable
+        onPress={onToggleBookmark}
+        accessibilityRole="button"
+        accessibilityLabel={post.bookmarked ? 'Saved' : 'Save'}
+        accessibilityState={{ selected: post.bookmarked }}
+        style={styles.action}>
         <Ionicons
           name={post.bookmarked ? 'bookmark' : 'bookmark-outline'}
           size={20}

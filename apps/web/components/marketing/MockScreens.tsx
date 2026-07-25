@@ -18,7 +18,7 @@ export function FeedMockScreen() {
   return (
     <div className="h-full flex flex-col bg-bg text-fg">
       <div className="flex items-center justify-between px-3 pt-6 pb-2">
-        <span className="text-xs font-extrabold">Feed Forward</span>
+        <span className="text-xs font-extrabold">Zolop</span>
         <div className="h-4 w-4 rounded-full bg-accent/20 border border-accent/40" />
       </div>
       <div className="flex-1 overflow-hidden flex flex-col gap-3 px-3 pb-10">

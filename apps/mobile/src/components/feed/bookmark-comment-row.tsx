@@ -44,7 +44,12 @@ export function BookmarkCommentRow({
         </ThemedText>
       </Pressable>
 
-      <Pressable onPress={onToggleBookmark} accessibilityRole="button" style={styles.action}>
+      <Pressable
+        onPress={onToggleBookmark}
+        accessibilityRole="button"
+        accessibilityLabel={bookmarked ? 'Saved' : 'Save'}
+        accessibilityState={{ selected: bookmarked }}
+        style={styles.action}>
         <Ionicons
           name={bookmarked ? 'bookmark' : 'bookmark-outline'}
           size={20}

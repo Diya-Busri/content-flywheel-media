@@ -7,8 +7,10 @@ import { formatRelativeTime } from '@/components/feed/feed-item-header';
 import { ThemedText } from '@/components/themed-text';
 import type { ActionResult } from '@/lib/auth-context';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { confirmDestructiveAction } from '@/lib/confirm-action';
 import type { Comment } from '@/lib/use-comments';
 
 /** One flat comment row — no threading, no reply nesting, matching the
@@ -29,24 +31,58 @@ export function CommentRow({
   comment,
   canAcknowledge = false,
   onToggleAcknowledge,
+  onDelete,
 }: {
   comment: Comment;
   canAcknowledge?: boolean;
   onToggleAcknowledge?: (commentId: string) => Promise<ActionResult>;
+  /** F9.5 — the comment's own author can delete it; the caller (the
+   * comments screen) owns the actual mutation + refreshing its own list
+   * afterward, matching onToggleAcknowledge's own split. */
+  onDelete?: (commentId: string) => Promise<ActionResult>;
 }) {
   const theme = useTheme();
   const { session } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const authorName = comment.author.display_name ?? comment.author.username;
   const initial = authorName.charAt(0).toUpperCase();
   const isSelf = session?.user.id === comment.author.id;
   const [isToggling, setIsToggling] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   function handleReport() {
     router.push({ pathname: '/report', params: { kind: 'comment', targetId: comment.id } });
   }
 
+  async function handleDelete() {
+    if (!onDelete) return;
+    const confirmed = await confirmDestructiveAction({
+      title: 'Delete this comment?',
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
+    if (!isOnline) {
+      Alert.alert("You're offline", 'Connect to the internet to delete this comment.');
+      return;
+    }
+    setIsDeleting(true);
+    const result = await onDelete(comment.id);
+    setIsDeleting(false);
+    if (!result.ok) {
+      Alert.alert('Could not delete this comment', result.error);
+    }
+  }
+
   function showMoreActions() {
-    if (isSelf) return;
+    if (isSelf) {
+      if (!onDelete) return;
+      Alert.alert(authorName, undefined, [
+        { text: 'Delete comment', style: 'destructive', onPress: handleDelete },
+        { text: 'Cancel', style: 'cancel' },
+      ]);
+      return;
+    }
     Alert.alert(authorName, undefined, [
       { text: 'Report comment', onPress: handleReport },
       { text: 'Cancel', style: 'cancel' },
@@ -111,13 +147,15 @@ export function CommentRow({
           </View>
         ) : null}
       </View>
-      {!isSelf ? (
+      {!isSelf || onDelete ? (
         <Pressable
           onPress={showMoreActions}
+          disabled={isDeleting}
           accessibilityRole="button"
           accessibilityLabel="More actions"
+          accessibilityState={{ busy: isDeleting }}
           hitSlop={8}
-          style={styles.moreButton}>
+          style={[styles.moreButton, { opacity: isDeleting ? 0.5 : 1 }]}>
           <Ionicons name="ellipsis-horizontal" size={16} color={theme.textSecondary} />
         </Pressable>
       ) : null}

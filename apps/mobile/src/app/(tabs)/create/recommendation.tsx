@@ -1,20 +1,30 @@
 import { Ionicons } from '@expo/vector-icons';
 import { GOAL_CATEGORIES, type GoalCategory } from '@feedforward/shared';
 import { Image } from 'expo-image';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChipSelect, type ChipOption } from '@/components/form/chip-select';
+import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
+import { useNetworkStatus } from '@/hooks/use-network-status';
+import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { useTheme } from '@/hooks/use-theme';
 import { useFeed } from '@/lib/feed-context';
-import { pickRecommendationImage, useCreateRecommendation, type PickedRecommendationImage } from '@/lib/use-create-recommendation';
+import {
+  pickRecommendationImage,
+  useCreateRecommendation,
+  type PickedRecommendationImage,
+} from '@/lib/use-create-recommendation';
 
 const NO_CATEGORY_SLUG = '__none__';
 const MAX_REASON_LENGTH = 2200;
@@ -44,6 +54,7 @@ export default function CreateRecommendationScreen() {
   const [linkUrl, setLinkUrl] = useState('');
   const [image, setImage] = useState<PickedRecommendationImage | null>(null);
   const [isPickingImage, setIsPickingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,15 +63,46 @@ export default function CreateRecommendationScreen() {
     [categorySlug]
   );
 
+  const hasUnsavedChanges =
+    title.trim().length > 0 || reason.trim().length > 0 || linkUrl.trim().length > 0 || image !== null;
+
+  const { isOnline } = useNetworkStatus();
+  const { isShowingSuccess, showSuccess } = usePublishSuccess();
+  useConfirmDiscard(hasUnsavedChanges);
+
   async function handlePickImage() {
     setIsPickingImage(true);
-    const picked = await pickRecommendationImage();
+    setImageError(null);
+    const result = await pickRecommendationImage();
     setIsPickingImage(false);
-    if (picked) setImage(picked);
+    switch (result.status) {
+      case 'selected':
+        setImage(result.image);
+        return;
+      case 'canceled':
+        return;
+      case 'permission_denied':
+        if (result.canAskAgain) {
+          setImageError('Zolop needs access to your photos to do this.');
+        } else {
+          Alert.alert('Permission needed', 'Zolop needs access to your photos. You can enable this in Settings.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => Linking.openSettings() },
+          ]);
+        }
+        return;
+      case 'error':
+        setImageError(result.error);
+        return;
+    }
   }
 
   async function handlePost() {
     if (title.trim().length === 0 || reason.trim().length === 0 || isSubmitting) return;
+    if (!isOnline) {
+      setError("You're offline. Connect to the internet to publish.");
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     const result = await createRecommendation({
@@ -80,11 +122,24 @@ export default function CreateRecommendationScreen() {
     setLinkUrl('');
     setImage(null);
     setCategorySlug(NO_CATEGORY_SLUG);
+    // F3: brief in-screen confirmation before navigating away — see
+    // usePublishSuccess's own comment.
+    await showSuccess();
     // Same targeted-refresh-before-navigating pattern as the Progress
     // Update composer — see its own comment for why.
     await refresh();
     setIsSubmitting(false);
     router.replace('/(tabs)');
+  }
+
+  if (isShowingSuccess) {
+    return (
+      <ThemedView style={styles.flex}>
+        <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
+          <PublishSuccessNotice message="Posted!" />
+        </SafeAreaView>
+      </ThemedView>
+    );
   }
 
   return (
@@ -167,6 +222,12 @@ export default function CreateRecommendationScreen() {
             </Pressable>
           )}
 
+          {imageError ? (
+            <ThemedText type="small" style={styles.errorText}>
+              {imageError}
+            </ThemedText>
+          ) : null}
+
           {error ? (
             <ThemedText type="small" style={styles.errorText}>
               {error}
@@ -180,11 +241,14 @@ export default function CreateRecommendationScreen() {
             </ThemedText>
           </View>
 
+          {!isOnline ? <OfflineNotice /> : null}
+
           <PrimaryButton
             label="Post"
+            loadingLabel="Posting"
             onPress={handlePost}
             isLoading={isSubmitting}
-            disabled={title.trim().length === 0 || reason.trim().length === 0}
+            disabled={title.trim().length === 0 || reason.trim().length === 0 || !isOnline}
           />
         </ScrollView>
       </SafeAreaView>

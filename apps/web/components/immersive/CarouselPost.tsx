@@ -2,6 +2,7 @@
 
 import { useState, type UIEvent } from "react";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { Post } from "@/lib/types";
 
 export function CarouselPost({ post }: { post: Post }) {
@@ -25,7 +26,8 @@ export function CarouselPost({ post }: { post: Post }) {
           <div
             key={item.id}
             className={cn(
-              "h-full w-full shrink-0 snap-start bg-gradient-to-br flex items-center justify-center",
+              "h-full w-full shrink-0 snap-start flex items-center justify-center",
+              getSeededMediaClass(item.id),
               item.gradient,
             )}
           >

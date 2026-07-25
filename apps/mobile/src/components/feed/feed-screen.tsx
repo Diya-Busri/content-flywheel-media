@@ -1,6 +1,7 @@
+import { isFeatureEnabled } from '@feedforward/shared';
 import { FlashList, type ViewToken } from '@shopify/flash-list';
 import type { FeedItem } from '@feedforward/shared';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,8 +12,10 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useAuth } from '@/lib/auth-context';
+import { useCurrentDirection } from '@/lib/use-current-direction';
 import { useFeed } from '@/lib/feed-context';
 
+import { CurrentDirectionCard } from './current-direction-card';
 import { FeedCardSkeleton } from './feed-card-skeleton';
 import { FeedEmptyState } from './feed-empty-state';
 import { FeedErrorState } from './feed-error-state';
@@ -43,10 +46,39 @@ export function FeedScreen() {
   const [goalBannerDismissed, setGoalBannerDismissed] = useState(false);
   const showGoalBanner = !profile?.goal_onboarding_completed_at && !goalBannerDismissed;
 
+  // Task 5.2 — mutually exclusive with showGoalBanner by construction:
+  // that banner shows only before onboarding completes, this card only
+  // after. useCurrentDirection lives here (not inside the card, which is
+  // purely presentational) so its enabled param can gate the RPC call
+  // itself, not just rendering.
+  const showCurrentDirection = isFeatureEnabled('goal_personalisation_v1') && Boolean(profile?.goal_onboarding_completed_at);
+  const {
+    data: currentDirection,
+    isLoading: isDirectionLoading,
+    error: directionError,
+    refresh: refreshDirection,
+  } = useCurrentDirection(showCurrentDirection);
+
+  // Refetches on every Home focus (e.g. returning from goal-details.tsx
+  // after a stage/obstacle change) — refresh() itself no-ops when
+  // showCurrentDirection is false, so this is safe to call unconditionally.
+  useFocusEffect(
+    useCallback(() => {
+      refreshDirection();
+    }, [refreshDirection])
+  );
+
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedItem>[] }) => {
     const firstViewable = viewableItems.find((token) => token.isViewable);
     setActiveId(firstViewable ? String(firstViewable.key) : null);
   }, []);
+
+  // Keeps the current-direction card in sync with the feed's own
+  // pull-to-refresh, so both surfaces refresh together on one gesture.
+  const handleRefresh = useCallback(() => {
+    refresh();
+    refreshDirection();
+  }, [refresh, refreshDirection]);
 
   if (isLoading) {
     return (
@@ -84,8 +116,17 @@ export function FeedScreen() {
         {newPostsAvailable ? <NewPostsBanner onPress={refresh} /> : null}
         {showGoalBanner ? (
           <GoalOnboardingBanner
-            onPress={() => router.push('/goal-setup')}
+            onPress={() => router.push('/goal-welcome')}
             onDismiss={() => setGoalBannerDismissed(true)}
+          />
+        ) : null}
+        {showCurrentDirection ? (
+          <CurrentDirectionCard
+            data={currentDirection}
+            isLoading={isDirectionLoading}
+            error={directionError}
+            onRetry={refreshDirection}
+            onPress={() => router.push('/goal-details')}
           />
         ) : null}
         {!isOnline ? (
@@ -98,7 +139,9 @@ export function FeedScreen() {
         <FlashList
           data={items}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <FeedItemCard item={item} isActive={item.id === activeId} />}
+          renderItem={({ item }) => (
+            <FeedItemCard item={item} isActive={item.id === activeId} onDeleted={refresh} />
+          )}
           // Load-bearing for heterogeneous item recycling once more than
           // one kind exists — without this, FlashList can recycle a cell
           // of one kind into a cell of a differently-shaped kind and
@@ -109,7 +152,7 @@ export function FeedScreen() {
           onEndReached={isOnline ? loadMore : undefined}
           onEndReachedThreshold={0.5}
           refreshing={isRefreshing}
-          onRefresh={isOnline ? refresh : undefined}
+          onRefresh={isOnline ? handleRefresh : undefined}
           ListFooterComponent={
             isLoadingMore ? (
               <View style={styles.footer}>

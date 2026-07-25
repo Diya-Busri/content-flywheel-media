@@ -5,6 +5,7 @@ import {
   INTENT_TYPES,
   OBSTACLE_TAGS,
   getGoalType,
+  isFeatureEnabled,
   type GoalCategory,
   type GoalStage,
   type MemoryCategory,
@@ -16,10 +17,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChipSelect } from '@/components/form/chip-select';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { TextField } from '@/components/form/text-field';
+import { ActionPlanSection } from '@/components/goals/action-plan-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useActionPlan } from '@/lib/use-action-plan';
 import { useGoals } from '@/lib/goal-context';
 
 const GOAL_OPTIONS = GOAL_TYPES.map((goalType) => ({ slug: goalType.slug, label: goalType.label }));
@@ -90,6 +93,19 @@ export default function GoalDetailsScreen() {
     upsertMemoryEntry,
     deleteMemoryEntry,
   } = useGoals();
+
+  const showActionPlan = isFeatureEnabled('action_plans_v1');
+  const {
+    plan: actionPlan,
+    items: actionPlanItems,
+    isLoading: isActionPlanLoading,
+    isGenerating: isActionPlanGenerating,
+    error: actionPlanError,
+    isStale: isActionPlanStale,
+    refresh: refreshActionPlan,
+    generate: generateActionPlan,
+    toggleCompletion: toggleActionPlanItem,
+  } = useActionPlan(focusGoal?.id ?? null, focusGoal?.current_stage ?? null, showActionPlan);
 
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isAddingGoal, setIsAddingGoal] = useState(false);
@@ -316,6 +332,26 @@ export default function GoalDetailsScreen() {
                   </ThemedText>
                 </Pressable>
               )}
+            </>
+          ) : null}
+
+          {/* Action plan for the focus goal -------------------------------- */}
+          {showActionPlan && focusGoal ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+                Your action plan
+              </ThemedText>
+              <ActionPlanSection
+                plan={actionPlan}
+                items={actionPlanItems}
+                isLoading={isActionPlanLoading}
+                isGenerating={isActionPlanGenerating}
+                error={actionPlanError}
+                isStale={isActionPlanStale}
+                onGenerate={generateActionPlan}
+                onRetry={refreshActionPlan}
+                onToggleItem={toggleActionPlanItem}
+              />
             </>
           ) : null}
 

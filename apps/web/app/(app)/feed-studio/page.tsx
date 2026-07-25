@@ -74,7 +74,7 @@ export default function FeedStudioPage() {
             </h2>
             <Slider
               label="Friends vs. discovery"
-              hint="How much of your feed comes from people you know versus new accounts Feed Forward thinks you'll like."
+              hint="How much of your feed comes from people you know versus new accounts Zolop thinks you'll like."
               value={draft.friendsVsDiscovery}
               onChange={(v) => updateDraft({ friendsVsDiscovery: v })}
               leftLabel="Friends"

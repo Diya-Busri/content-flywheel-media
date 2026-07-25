@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LEGAL_VERSIONS } from '@feedforward/shared';
+import { isFeatureEnabled, LEGAL_VERSIONS } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
@@ -12,6 +12,15 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { useGoals } from '@/lib/goal-context';
+
+const COMMUNITIES_ENABLED = isFeatureEnabled('communities_v1');
+const CONTENT_FLYWHEEL_ENABLED = isFeatureEnabled('content_flywheel_v1');
+// Frontend audit F1 (Year 1.5) — the Weekly Review screen (Phase 12)
+// existed with no entry point anywhere in the app. Account Settings was
+// the agreed placement for now (mirrors the Communities/Content Flywheel
+// sections below); this is deliberately just a link, no badge, reminder,
+// or notification logic, and no Home-feed placement.
+const WEEKLY_REVIEW_ENABLED = isFeatureEnabled('weekly_review_v1');
 
 export default function AccountSettingsScreen() {
   const theme = useTheme();
@@ -148,7 +157,7 @@ export default function AccountSettingsScreen() {
                 <Ionicons
                   name={emailVerified ? 'checkmark-circle' : 'close-circle'}
                   size={18}
-                  color={emailVerified ? theme.success : '#FF6B6B'}
+                  color={emailVerified ? theme.success : theme.error}
                 />
                 <ThemedText type="small" style={{ color: emailVerified ? theme.success : '#FF6B6B' }}>
                   {emailVerified ? 'Verified' : 'Not verified'}
@@ -248,6 +257,51 @@ export default function AccountSettingsScreen() {
             </Pressable>
           </View>
 
+          {COMMUNITIES_ENABLED ? (
+            <View style={styles.section}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+                Communities
+              </ThemedText>
+              <Pressable
+                onPress={() => router.push('/my-communities')}
+                accessibilityRole="button"
+                style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+                <ThemedText type="default">My communities</ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
+          {CONTENT_FLYWHEEL_ENABLED ? (
+            <View style={styles.section}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+                Content Flywheel
+              </ThemedText>
+              <Pressable
+                onPress={() => router.push('/content-flywheel-connection')}
+                accessibilityRole="button"
+                style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+                <ThemedText type="default">Export & connection</ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
+          {WEEKLY_REVIEW_ENABLED ? (
+            <View style={styles.section}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
+                Weekly review
+              </ThemedText>
+              <Pressable
+                onPress={() => router.push('/weekly-review')}
+                accessibilityRole="button"
+                style={[styles.row, styles.linkRow, { borderColor: theme.border }]}>
+                <ThemedText type="default">View your weekly review</ThemedText>
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
           <View style={styles.section}>
             <ThemedText type="small" themeColor="textSecondary" style={styles.sectionLabel}>
               Goals & personalisation
@@ -277,6 +331,8 @@ export default function AccountSettingsScreen() {
                   onValueChange={handleContentAnalysisToggle}
                   trackColor={{ true: theme.accent, false: theme.border }}
                   thumbColor="#FFFFFF"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: contentAnalysisConsent }}
                 />
               )}
             </View>
@@ -348,6 +404,8 @@ export default function AccountSettingsScreen() {
                   onValueChange={handleMarketingToggle}
                   trackColor={{ true: theme.accent, false: theme.border }}
                   thumbColor="#FFFFFF"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: marketingOptedIn }}
                 />
               )}
             </View>
@@ -384,7 +442,7 @@ export default function AccountSettingsScreen() {
             onPress={() => router.push('/delete-account')}
             style={styles.deleteRow}
             accessibilityRole="button">
-            <Ionicons name="trash-outline" size={18} color="#FF6B6B" />
+            <Ionicons name="trash-outline" size={18} color={theme.error} />
             <ThemedText type="default" style={styles.deleteLabel}>
               Delete account
             </ThemedText>

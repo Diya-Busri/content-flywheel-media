@@ -49,7 +49,7 @@ export function InteractiveTool() {
     return (
       <div className="flex flex-col gap-2 px-4 py-3">
         <p className="mb-1 text-sm text-white/60">
-          Add an interactive mechanic viewers can act on — Feed Forward&apos;s signature format.
+          Add an interactive mechanic viewers can act on — Zolop&apos;s signature format.
         </p>
         {FORMATS.map(({ id, label, icon: Icon, hint }) => (
           <button

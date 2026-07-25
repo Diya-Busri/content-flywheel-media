@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { notifications as initialNotifications, usersById, postsById } from "@/lib/mock-data";
 import { cn, timeAgo } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { AppNotification, NotificationType } from "@/lib/types";
 
 const typeMeta: Record<NotificationType, { label: string; icon: typeof Heart; color: string }> = {
@@ -97,7 +98,7 @@ export default function NotificationsPage() {
                         <p className="text-xs text-fg-subtle mt-0.5">{timeAgo(notification.createdAt)} ago</p>
                       </div>
                       {post && (
-                        <div className={cn("h-11 w-11 rounded-sm bg-gradient-to-br shrink-0", post.gradient)} />
+                        <div className={cn("h-11 w-11 rounded-sm shrink-0", getSeededMediaClass(post.id), post.gradient)} />
                       )}
                     </button>
                   );

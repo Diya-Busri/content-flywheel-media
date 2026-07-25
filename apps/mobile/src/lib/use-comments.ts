@@ -134,6 +134,25 @@ export function useComments(feedItemId: string | null) {
     };
   }, [fetchFirstPage]);
 
+  // F5 (Year 1.5 frontend audit) — a retry affordance for the error state,
+  // matching useProfile's/useCommunity's own refresh: load shape. No
+  // isMounted guard (unlike the mount effect above): this only ever runs
+  // in response to a still-mounted screen's own Try again press.
+  const refresh = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    setComments([]);
+    setHasMore(true);
+    lastSeqRef.current = null;
+    try {
+      await fetchFirstPage();
+    } catch (err) {
+      setError(friendlyError(err, 'Could not load comments.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [fetchFirstPage]);
+
   const loadMore = useCallback(async () => {
     if (!supabase || !feedItemId || isLoadingMore || !hasMore || lastSeqRef.current === null) return;
     setIsLoadingMore(true);
@@ -197,6 +216,32 @@ export function useComments(feedItemId: string | null) {
     [feedItemId, userId, profile, comments]
   );
 
+  // F9.5 — soft-deletes the caller's own comment. No RPC needed: unlike
+  // delete_feed_item's own table, feed_item_comments already had a
+  // correctly-scoped author-only, status-only RLS policy and column
+  // grant in place before this phase (20260719150100, tightened by the
+  // 20260721170100/170200 fix pair) — a direct client update is already
+  // exactly as safe as an RPC would be here, so adding one would just be
+  // an unnecessary extra layer. The caller (CommentRow) is responsible
+  // for confirmation and offline-gating before calling this, matching
+  // every other destructive action's own split of concerns; the caller
+  // also owns calling refresh() afterward rather than this hook
+  // optimistically splicing its own list, so a deleted comment
+  // disappears through the same reload path every other surface uses.
+  const deleteComment = useCallback(
+    async (commentId: string): Promise<ActionResult> => {
+      if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
+      const { error: updateError } = await supabase
+        .from('feed_item_comments')
+        .update({ status: 'deleted' })
+        .eq('id', commentId)
+        .eq('author_id', userId);
+      if (updateError) return { ok: false, error: friendlyError(updateError, 'Could not delete this comment.') };
+      return { ok: true };
+    },
+    [userId]
+  );
+
   // Optimistic toggle, then roll back on failure — the same shape
   // feed-context.tsx's toggleLike/toggleBookmark already use. Decides
   // acknowledge vs unacknowledge from the comment's current local state
@@ -244,8 +289,10 @@ export function useComments(feedItemId: string | null) {
     error,
     isSubmitting,
     isItemAuthor,
+    refresh,
     loadMore,
     addComment,
+    deleteComment,
     toggleAcknowledgment,
   };
 }

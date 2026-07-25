@@ -17,9 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Feed Forward — Social media that works for you",
+  title: "Zolop — Discover what's next.",
   description:
-    "Feed Forward is a social platform where you decide what shows up in your feed. Post, discover, and shape your algorithm with Feed Studio.",
+    "Zolop is a social platform where you decide what shows up in your feed. Post, discover, and shape your algorithm with Feed Studio.",
 };
 
 export default function RootLayout({

@@ -13,6 +13,7 @@ import { mediaAssets } from "@/lib/media";
 import { useInteractive } from "@/lib/interactive-context";
 import { getInteractiveReasons } from "@/lib/interactive-engine";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { FeedStudioSettings, InteractivePost } from "@/lib/types";
 import { InteractiveBadge } from "./InteractiveBadge";
 import { InteractiveMeta } from "./InteractiveMeta";
@@ -51,7 +52,7 @@ export function InteractivePostView({ post, settings, registerRef }: Interactive
       {asset ? (
         <Image src={asset.poster} alt={post.prompt} fill sizes="100vw" className="object-cover" />
       ) : (
-        <div className={cn("absolute inset-0 bg-gradient-to-br", post.gradient)} />
+        <div className={cn("absolute inset-0", getSeededMediaClass(post.id), post.gradient)} />
       )}
 
       <div

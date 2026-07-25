@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, useColorScheme } from 'react-native';
 
+import { ErrorBoundary } from '@/components/error-boundary';
 import { ThemedView } from '@/components/themed-view';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { FeedProvider } from '@/lib/feed-context';
@@ -15,28 +16,35 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <AuthProvider>
-        <GoalProvider>
-          {/* Mounted here, not inside (tabs)/_layout.tsx — Phase 1's
-              profile/[username].tsx reuses FeedItemCard (and therefore
-              useFeed(), for bookmark toggling) from a root-level route
-              outside the tabs navigator entirely. A provider scoped to
-              just the tabs subtree has no way to reach it. FeedProvider's
-              own fetching/ranking logic is unchanged; only its mount
-              point moved, the same kind of hoist already done once before
-              (tabs/index.tsx -> tabs/_layout.tsx) for the same underlying
-              reason — another screen outside the prior scope needed
-              shared access. */}
-          {/* Root-mounted for the same reason as FeedProvider: the Alerts
-              tab's badge needs unreadCount regardless of which tab is
-              focused, not just while that screen is mounted. */}
-          <FeedProvider>
-            <NotificationsProvider>
-              <RootNavigator />
-            </NotificationsProvider>
-          </FeedProvider>
-        </GoalProvider>
-      </AuthProvider>
+      {/* F9 — the app's one error boundary, catching a render crash
+          anywhere below (auth, feed, notifications, every screen) rather
+          than letting it take down the whole app with no recovery path.
+          Placed inside ThemeProvider so its own fallback UI still gets
+          themed colors if something below it crashes. */}
+      <ErrorBoundary>
+        <AuthProvider>
+          <GoalProvider>
+            {/* Mounted here, not inside (tabs)/_layout.tsx — Phase 1's
+                profile/[username].tsx reuses FeedItemCard (and therefore
+                useFeed(), for bookmark toggling) from a root-level route
+                outside the tabs navigator entirely. A provider scoped to
+                just the tabs subtree has no way to reach it. FeedProvider's
+                own fetching/ranking logic is unchanged; only its mount
+                point moved, the same kind of hoist already done once before
+                (tabs/index.tsx -> tabs/_layout.tsx) for the same underlying
+                reason — another screen outside the prior scope needed
+                shared access. */}
+            {/* Root-mounted for the same reason as FeedProvider: the Alerts
+                tab's badge needs unreadCount regardless of which tab is
+                focused, not just while that screen is mounted. */}
+            <FeedProvider>
+              <NotificationsProvider>
+                <RootNavigator />
+              </NotificationsProvider>
+            </FeedProvider>
+          </GoalProvider>
+        </AuthProvider>
+      </ErrorBoundary>
     </ThemeProvider>
   );
 }
@@ -121,8 +129,16 @@ function RootNavigator() {
             need to be nested alongside. Both still write through
             goal-context.tsx exactly as they did before the move —
             nothing about their underlying data path changed. */}
+        {/* Onboarding redesign, Task 1 — the new entry point ahead of
+            goal-setup, same registration pattern (top-level route, only
+            reachable inside this already-hasProfile branch, never added
+            to the required-onboarding gate above). */}
+        <Stack.Screen name="goal-welcome" options={{ headerShown: true, title: 'Welcome' }} />
         <Stack.Screen name="goal-setup" options={{ headerShown: true, title: 'Your goal' }} />
         <Stack.Screen name="intent-setup" options={{ headerShown: true, title: 'What you need' }} />
+        {/* Onboarding redesign, Task 2 — the flow's new terminus. Same
+            registration pattern as the two screens above. */}
+        <Stack.Screen name="goal-suggested-accounts" options={{ headerShown: true, title: 'Suggestions' }} />
         <Stack.Screen name="change-password" options={{ headerShown: true, title: 'Change password' }} />
         <Stack.Screen name="change-email" options={{ headerShown: true, title: 'Change email' }} />
         <Stack.Screen name="delete-account" options={{ headerShown: true, title: 'Delete account' }} />
@@ -136,6 +152,36 @@ function RootNavigator() {
         <Stack.Screen name="ai-guidance" options={{ headerShown: true, title: 'Ask for guidance' }} />
         <Stack.Screen name="blocked-accounts" options={{ headerShown: true, title: 'Blocked accounts' }} />
         <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />
+        {/* Frontend audit F1 (Year 1.5) — these three existed as real
+            routes but had no entry here, so each inherited this Stack's
+            top-level headerShown: false default with no way to override
+            it per-screen: no header, no back button, no back gesture cue.
+            Registering them the same way as ai-guidance/blocked-accounts/
+            report above is the entire fix — the native header's back
+            button/gesture comes for free once headerShown: true is set,
+            no change to any of the three screens' own files was needed. */}
+        <Stack.Screen name="weekly-review" options={{ headerShown: true, title: 'Weekly review' }} />
+        <Stack.Screen
+          name="content-flywheel-connection"
+          options={{ headerShown: true, title: 'Content Flywheel' }}
+        />
+        <Stack.Screen
+          name="offer-analytics/[offerId]"
+          options={{ headerShown: true, title: 'Offer analytics' }}
+        />
+        {/* Task 9.8 — community lifecycle UI, all gated by communities_v1
+            (each route redirects back if reached while the flag is off).
+            community/[id] uses a static fallback title only —
+            CommunityDetailScreen sets the real one via
+            navigation.setOptions() once loaded, the same pattern
+            profile/[username] already uses. */}
+        <Stack.Screen name="my-communities" options={{ headerShown: true, title: 'My communities' }} />
+        <Stack.Screen name="create-community" options={{ headerShown: true, title: 'New community' }} />
+        <Stack.Screen name="community/[id]" options={{ headerShown: true, title: 'Community' }} />
+        {/* Task 4.4 — modal presentation, no native header: the screen
+            (video-feed.tsx -> VideoFeedScreen -> VideoFeedCard) already owns
+            its own full-screen UI and close (X) control. */}
+        <Stack.Screen name="video-feed" options={{ presentation: 'modal', headerShown: false }} />
       </Stack.Protected>
 
       {/* Not wrapped in Stack.Protected: legal documents must be readable
@@ -143,6 +189,17 @@ function RootNavigator() {
           the underlying screen — e.g. an in-progress sign-up form — mounted
           and its state intact. */}
       <Stack.Screen name="legal/[slug]" options={{ headerShown: true, presentation: 'modal' }} />
+
+      {/* F10 — the app/+not-found.tsx file is Expo Router's built-in
+          Unmatched-route customization point, and (verified empirically:
+          removing this Stack.Screen still rendered it correctly) it's
+          included automatically here too — routes not wrapped in
+          Stack.Protected stay reachable regardless of whether they're
+          explicitly declared. This entry isn't required for reachability;
+          it exists only so the screen gets an explicit headerShown: false,
+          matching how every other screen in this Stack sets its own
+          options rather than relying on an inherited default. */}
+      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
   );
 }

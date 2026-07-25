@@ -519,12 +519,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid profile.' };
         }
 
+        // account_mode omitted (undefined) is dropped by JSON.stringify
+        // before this reaches PostgREST, so a caller that doesn't supply
+        // it (there is none today, but editProfileSchema's accountMode is
+        // optional specifically so createProfile() can keep reusing this
+        // same schema at sign-up) leaves the column untouched rather than
+        // nulling it — PostgREST's update only ever touches supplied keys.
         const { data, error } = await supabase
           .from('profiles')
           .update({
             display_name: parsed.data.displayName,
             bio: parsed.data.bio ?? null,
             is_private: parsed.data.isPrivate,
+            account_mode: parsed.data.accountMode,
           })
           .eq('id', session.user.id)
           .select('*')

@@ -4,9 +4,14 @@
  * ahead of it.
  */
 
+import type { AccountMode } from "./account-modes";
+import type { ActionPlanStatus } from "./action-plans";
+import type { AppEventType } from "./app-events";
 import type { ConsentType } from "./consent";
 import type { PostFormat, PostStatus, MediaType, FollowStatus, FeedItemStatus, FeedItemVisibility } from "./feed";
 import type { GoalCategory, GoalStage, GoalStatus, MemoryCategory, MemorySource, ObstacleStatus } from "./goals";
+import type { PollResponseType } from "./poll-responses";
+import type { PostPurpose } from "./post-purposes";
 
 /**
  * Matches the public.profiles_public view (and the public-safe columns of
@@ -22,6 +27,36 @@ export interface Profile {
   avatar_path: string | null;
   is_private: boolean;
   created_at: string;
+  banner_path: string | null;
+  /** Task 2.5 — schema/plumbing only; activated by Task 8.3's mode-gated
+   * upload UI, once account_mode (below) makes a profile eligible. */
+  brand_logo_path: string | null;
+  /** Task 8.1 — additive, NOT NULL DEFAULT 'personal' on profiles. Task
+   * 8.4 extended profiles_public/get_profile_by_username to return it,
+   * so it now lives on Profile (not just OwnProfile) — every profile
+   * reader, not only the owner's own, can see any account's mode. */
+  account_mode: AccountMode;
+}
+
+/** One row from public.profile_links, as returned inside
+ * get_profile_by_username's `links` jsonb array — never independently
+ * queryable for anyone but the owner (see that table's RLS). */
+export interface ProfileLink {
+  id: string;
+  url: string;
+  label: string | null;
+  position: number;
+}
+
+/**
+ * get_profile_by_username's exact return shape — Profile plus the
+ * block-aware `links` array. Kept separate from Profile/OwnProfile rather
+ * than adding `links` to either, since profiles_public (what Profile
+ * matches) has no such column — links only exist on this RPC's computed
+ * shape, via a LEFT JOIN LATERAL over profile_links.
+ */
+export interface ProfileWithLinks extends Profile {
+  links: ProfileLink[];
 }
 
 /** The current user's own full profile row, including private fields. */
@@ -62,6 +97,16 @@ export interface Post {
   seq: number;
   created_at: string;
   updated_at: string;
+  /** Optional structured purpose tag (Phase 7, Task 7.2), now returned by
+   * get_opportunity_feed/get_profile_feed/search_feed_items (Task 7.3).
+   * See post-purposes.ts. */
+  purpose: PostPurpose | null;
+  /** Optional community scoping (Phase 9, Task 9.4) — non-null only when
+   * kind='post' (a database constraint, not merely convention). Not yet
+   * returned by any feed RPC's payload; that's a later task, once
+   * feed_items_is_visible_to (Task 9.5) actually needs feed output to
+   * reflect community context. */
+  community_id: string | null;
 }
 
 /** Matches public.post_media. `position` orders carousel items; `poster_path`
@@ -120,6 +165,63 @@ export interface Follow {
   status: FollowStatus;
   created_at: string;
   responded_at: string | null;
+}
+
+/**
+ * Matches public.communities (Phase 9, Task 9.1) — schema/plumbing only,
+ * currently unreachable: no client insert path exists until Task 9.3's
+ * create RPC ships, so no row can exist yet. `owner_id` is the canonical
+ * current owner, a distinct responsibility from community_members (Task
+ * 9.2), which will separately record membership and roles.
+ */
+export interface Community {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  owner_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * The only two roles in Version 1's community model — no moderators, no
+ * further granularity. Not the fuller {slug,label}[] domain-config shape
+ * ACCOUNT_MODES/POST_PURPOSES use, since role is never client-supplied
+ * input (Task 9.3's RPCs assign it server-side) and nothing yet needs a
+ * canonical display label for it.
+ */
+export type CommunityRole = "owner" | "member";
+
+/**
+ * Matches public.community_members (Phase 9, Task 9.2) — schema/plumbing
+ * only, currently unreachable: no client write path exists until Task
+ * 9.3's create/join/leave RPCs ship. Composite-keyed (community_id,
+ * user_id), same shape as Follow — existence of a row is the membership
+ * itself, there is no separate boolean.
+ */
+export interface CommunityMember {
+  community_id: string;
+  user_id: string;
+  role: CommunityRole;
+  joined_at: string;
+}
+
+/**
+ * Matches public.poll_responses (Phase 10, Task 10.2) — schema/plumbing
+ * only, currently unreachable: no client write path exists until a
+ * future task's response-recording RPC ships (deliberately deferred, see
+ * that migration's own comment). Composite-keyed (poll_id, user_id), same
+ * shape as CommunityMember — existence of a row is the response itself.
+ * feedback_text is populated only when response is 'feedback' (enforced
+ * by the table's own check constraint, not just convention).
+ */
+export interface PollResponse {
+  poll_id: string;
+  user_id: string;
+  response: PollResponseType;
+  feedback_text: string | null;
+  created_at: string;
 }
 
 /**
@@ -229,6 +331,10 @@ export interface FeedProgressUpdate {
   stage_from: GoalStage | null;
   stage_to: GoalStage | null;
   body: string;
+  /** Optional structured purpose tag (Phase 7, Task 7.2), now returned by
+   * get_opportunity_feed/get_profile_feed/search_feed_items (Task 7.3).
+   * See post-purposes.ts. */
+  purpose: PostPurpose | null;
   bookmarked: boolean;
   comment_count: number;
   media: FeedProgressUpdateMedia[];
@@ -273,6 +379,33 @@ export interface FeedRecommendation {
 }
 
 /**
+ * A poll's optional media, ordered by position — structurally identical
+ * to FeedPostMedia (poll_media mirrors post_media's columns exactly, Task
+ * 10.3), the same relationship FeedProgressUpdateMedia already has.
+ */
+export type FeedPollMedia = FeedPostMedia;
+
+/**
+ * A poll as returned by get_opportunity_feed/get_profile_feed/
+ * search_feed_items (Task 10.4), now including closed_at (Task 10.7). No
+ * like_count/bookmarked — a poll has never been wired into
+ * feed_item_bookmarks (deliberately excluded, Task 10.4's own
+ * "content-oriented only" scope, not reopened by Task 10.9), and its own
+ * response buttons are its engagement mechanism, not a like. `closed_at`
+ * is null while the poll is still accepting responses.
+ */
+export interface FeedPoll {
+  id: string;
+  author_id: string;
+  author: Pick<Profile, "id" | "username" | "display_name" | "avatar_path" | "is_private">;
+  question: string;
+  closed_at: string | null;
+  comment_count: number;
+  media: FeedPollMedia[];
+  created_at: string;
+}
+
+/**
  * An opportunity as returned by get_opportunity_feed. No like/share
  * affordance — only bookmark + comment, same posture as FeedProgressUpdate/
  * FeedRecommendation, so this does not extend Engageable. Deliberately its
@@ -312,6 +445,39 @@ export interface FeedHelpRequest {
 }
 
 /**
+ * An offer as returned by get_opportunity_feed or get_profile_feed.
+ * Phase 14 — internally listed only (no link_url, unlike FeedOpportunity/
+ * FeedHelpRequest), and immutable once created (no edit path this phase,
+ * see set_offer_status' own comment on being the sole permitted
+ * post-creation mutation). No comment_count: comments were never part of
+ * Phase 14's approved scope, a deliberate omission rather than an
+ * oversight — see the offer arm's own migration comment
+ * (20260730150000). `bookmarked` was a real omission in that same
+ * migration, fixed in 20260730180000/20260730190000.
+ *
+ * `status` is optional because the two source RPCs differ: get_
+ * opportunity_feed's offer arm only ever returns active offers (archived
+ * ones are excluded at the candidate level) and never includes this key
+ * in its payload at all, so its absence there means "active" by
+ * construction. get_profile_feed's offer arm (20260730190000) returns
+ * both active and archived offers — mirroring close_poll's own
+ * precedent that a lifecycle change doesn't remove an item from its
+ * author's profile history — and always includes this key, since that's
+ * the only source that needs to distinguish the two for the archive/
+ * restore control.
+ */
+export interface FeedOffer {
+  id: string;
+  author_id: string;
+  author: Pick<Profile, "id" | "username" | "display_name" | "avatar_path" | "is_private">;
+  title: string;
+  description: string;
+  status?: "active" | "archived";
+  bookmarked: boolean;
+  created_at: string;
+}
+
+/**
  * Discriminated union for the Opportunity Feed. Each kind is an additive
  * new variant as it ships (see the Opportunity Feed architecture plan's
  * phased rollout), never a rework of FeedItemBase or of existing
@@ -324,7 +490,24 @@ export type FeedItem =
   | (FeedItemBase & { kind: "progress_update"; progress_update: FeedProgressUpdate })
   | (FeedItemBase & { kind: "recommendation"; recommendation: FeedRecommendation })
   | (FeedItemBase & { kind: "opportunity"; opportunity: FeedOpportunity })
-  | (FeedItemBase & { kind: "help_request"; help_request: FeedHelpRequest });
+  | (FeedItemBase & { kind: "help_request"; help_request: FeedHelpRequest })
+  | (FeedItemBase & { kind: "poll"; poll: FeedPoll })
+  | (FeedItemBase & { kind: "offer"; offer: FeedOffer });
+
+/**
+ * Return shape of get_offer_analytics — author-only, all-time-to-date
+ * aggregate counts. No stored ctr: the approved architecture computes
+ * click-through rate client-side from clicks/impressions rather than
+ * storing a derived metric that would need its own versioning.
+ */
+export interface OfferAnalytics {
+  period_start: string;
+  period_end: string;
+  impressions: number;
+  clicks: number;
+  saved_count: number;
+  hidden_count: number;
+}
 
 export type ConsentSource = 'mobile_signup' | 'web_signup' | 'account_settings';
 
@@ -393,6 +576,77 @@ export interface UserObstacle {
 }
 
 /**
+ * Matches public.action_plans. At most one `active` row per
+ * `user_goal_id` (a database constraint, not just a convention).
+ * `generated_for_stage` records which `current_stage` the goal was at
+ * when this plan was made, so staleness
+ * (`user_goals.current_stage !== generated_for_stage`) can be detected
+ * without this type needing to encode that comparison itself.
+ * `template_version` (Task 6.2) is the separate staleness signal for when
+ * the deterministic catalogue's *content* changes even though the goal's
+ * stage hasn't — see action-plans.ts's ACTION_PLAN_TEMPLATE_VERSION.
+ * Writes to this table are RPC-only (generate_action_plan,
+ * set_action_plan_item_completion) as of Task 6.2 — direct
+ * insert/update/delete are revoked for `authenticated`; only `select`
+ * remains a direct grant.
+ */
+export interface ActionPlan {
+  id: string;
+  user_goal_id: string;
+  user_id: string;
+  status: ActionPlanStatus;
+  generated_for_stage: GoalStage;
+  template_version: number;
+  generated_at: string;
+  updated_at: string;
+}
+
+/**
+ * Matches public.action_plan_items. `step_slug` refers to
+ * action-plans.ts's ACTION_PLAN_TEMPLATES, mirrored server-side by
+ * action_plan_template_for_stage (an internal SQL helper, not a callable
+ * RPC) — nullable in case a future non-catalogue item type is ever added,
+ * but every item generated by Task 6.2's generate_action_plan always sets
+ * it. `title` is always required regardless, so every item is
+ * displayable. `position` is 1-based and unique within a plan, but
+ * contiguous numbering is not enforced (matches create_post's own
+ * position-validation posture for post_media). Same RPC-only write
+ * posture as ActionPlan above.
+ */
+export interface ActionPlanItem {
+  id: string;
+  action_plan_id: string;
+  user_id: string;
+  position: number;
+  step_slug: string | null;
+  title: string;
+  description: string | null;
+  is_complete: boolean;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * The row shape returned by both generate_action_plan() (Task 6.2) and
+ * get_action_plan() (Task 6.3) — a subset of ActionPlan's own fields (no
+ * user_id/user_goal_id, both implicit in the call's own p_user_goal_id
+ * argument) plus the plan's items inline, matching
+ * get_current_direction()'s (Task 5.1) precedent of a typed top-level
+ * contract with a nested JSON array rather than a separate round-trip.
+ * Named for the shape, not either individual RPC, since it's shared by
+ * both.
+ */
+export interface ActionPlanSnapshot {
+  plan_id: string;
+  status: ActionPlanStatus;
+  generated_for_stage: GoalStage;
+  template_version: number;
+  generated_at: string;
+  items: Pick<ActionPlanItem, "id" | "position" | "step_slug" | "title" | "description" | "is_complete" | "completed_at">[];
+}
+
+/**
  * Matches public.user_intents. Append-only — a changed intent is a new
  * row, never an update to an old one. `intent_slug` refers to INTENT_TYPES.
  * "Current" intent is whichever row has the highest `seq` — a monotonic
@@ -430,6 +684,30 @@ export interface UserMemoryEntry {
 }
 
 /**
+ * The shape returned by get_current_direction() (Task 5.1) — the caller's
+ * own focus goal, that goal's open obstacles, latest intent, and full
+ * memory, synthesized server-side as one transactionally consistent
+ * snapshot. Each nested object is a Pick of the matching full row type
+ * above rather than a hand-duplicated shape, since the RPC's payload is
+ * deliberately a subset of each table's columns (e.g. no user_id/is_focus
+ * on focus_goal — both are implicit in "the" focus goal already being
+ * this response's subject). schema_version is a literal constant from the
+ * RPC, not derived from any table — bump it there (and here) together if
+ * this payload's shape ever needs to change in a way existing consumers
+ * must distinguish.
+ */
+export interface CurrentDirection {
+  schema_version: number;
+  focus_goal: Pick<
+    UserGoal,
+    "id" | "goal_type_slug" | "custom_label" | "status" | "current_stage" | "started_at" | "updated_at"
+  > | null;
+  open_obstacles: Pick<UserObstacle, "id" | "tag_slug" | "note" | "created_at">[];
+  current_intent: Pick<UserIntent, "id" | "intent_slug" | "custom_text" | "set_at"> | null;
+  memory: Pick<UserMemoryEntry, "category" | "key" | "value" | "source">[];
+}
+
+/**
  * Matches public.consent_events. Append-only, one row per consent decision
  * — mirrors legal_consent_events' immutability posture, generalised to a
  * `consent_type` so future optional consents don't need their own table.
@@ -446,6 +724,93 @@ export interface ConsentEvent {
   version: string | null;
   source: ConsentSource;
   created_at: string;
+}
+
+/**
+ * Matches app_events (Phase 12, Task 12.2). Append-only, event_type
+ * closed against APP_EVENT_TYPES (app-events.ts). feed_item_id and
+ * metadata are both optional — most event types will use one or the
+ * other, few will need both.
+ */
+export interface AppEvent {
+  id: string;
+  seq: number;
+  user_id: string;
+  event_type: AppEventType;
+  feed_item_id: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+/** One item within a weekly review's completed_items/outstanding_items. */
+export interface WeeklyReviewActionItem {
+  id: string;
+  title: string;
+  position?: number;
+  completed_at?: string;
+}
+
+/** get_weekly_review()'s review.suggested_next_action — null when there is no active plan or nothing left incomplete. */
+export interface WeeklyReviewSuggestedAction {
+  id: string;
+  title: string;
+  description: string | null;
+}
+
+export interface WeeklyReviewPollParticipation {
+  responded_count: number;
+  responses: Array<{
+    poll_id: string;
+    question: string;
+    response: string;
+    responded_at: string;
+  }>;
+}
+
+export interface WeeklyReviewCommunityParticipation {
+  communities_joined_count: number;
+}
+
+export interface WeeklyReviewProgressSummary {
+  progress_updates_count: number;
+}
+
+/**
+ * The review jsonb document itself — Task 12.3's own approved contract.
+ * Deliberately one nested object, not independent top-level RPC fields,
+ * so a future phase can add a new section (or a new key within an
+ * existing one) without a get_weekly_review() signature change.
+ */
+export interface WeeklyReviewSections {
+  completed_items: WeeklyReviewActionItem[];
+  outstanding_items: WeeklyReviewActionItem[];
+  suggested_next_action: WeeklyReviewSuggestedAction | null;
+  poll_participation: WeeklyReviewPollParticipation;
+  community_participation: WeeklyReviewCommunityParticipation;
+  progress_summary: WeeklyReviewProgressSummary;
+}
+
+/** get_weekly_review()'s full return row. period_start/period_end stay relational; everything else is inside review. */
+export interface WeeklyReview {
+  period_start: string;
+  period_end: string;
+  review: WeeklyReviewSections;
+}
+
+/**
+ * Matches search_communities()'s return row (Phase 13, Task 13.2). A
+ * separate result type from FeedItem — communities have no feed_items
+ * row and are returned by their own RPC, not folded into search_
+ * feed_items' existing kind-discriminated union. member_count is public;
+ * is_member is computed for the calling client only.
+ */
+export interface CommunitySearchResult {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  member_count: number;
+  is_member: boolean;
 }
 
 /**

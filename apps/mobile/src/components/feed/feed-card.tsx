@@ -9,6 +9,7 @@ import { useFeed } from '@/lib/feed-context';
 import { EngagementRow } from './engagement-row';
 import { FeedItemHeader } from './feed-item-header';
 import { FeedMedia } from './feed-media';
+import { PurposeBadge } from './purpose-badge';
 
 /**
  * Presentational only — every mutation (like, bookmark, share) is
@@ -16,12 +17,21 @@ import { FeedMedia } from './feed-media';
  * prototype's per-component-state anti-pattern (see the Home Feed
  * architecture plan).
  */
-export function FeedCard({ post, isActive }: { post: FeedPost; isActive: boolean }) {
+export function FeedCard({
+  post,
+  isActive,
+  onDeleted,
+}: {
+  post: FeedPost;
+  isActive: boolean;
+  onDeleted?: () => void;
+}) {
   const { toggleLike, toggleBookmark, shareItem } = useFeed();
 
   return (
     <View style={styles.card}>
-      <FeedItemHeader author={post.author} itemId={post.id} createdAt={post.created_at} />
+      <FeedItemHeader author={post.author} itemId={post.id} createdAt={post.created_at} onDeleted={onDeleted} />
+      <PurposeBadge purpose={post.purpose} />
 
       <View style={styles.mediaWrapper}>
         <FeedMedia post={post} isActive={isActive} />

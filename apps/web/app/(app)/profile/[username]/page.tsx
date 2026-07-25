@@ -11,6 +11,7 @@ import { PostCard } from "@/components/post/PostCard";
 import { users, posts } from "@/lib/mock-data";
 import { categoryLabels } from "@/lib/feed-engine";
 import { cn, formatCount } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { PostCategory } from "@/lib/types";
 
 type Tab = "posts" | "media" | "saved" | "collections";
@@ -147,7 +148,7 @@ export default function ProfilePage() {
       {tab === "media" && (
         <div className="grid grid-cols-3 gap-0.5 sm:gap-1 px-0.5 sm:px-1 pt-1">
           {authorPosts.map((post) => (
-            <div key={post.id} className={cn("aspect-square bg-gradient-to-br", post.gradient)} />
+            <div key={post.id} className={cn("aspect-square", getSeededMediaClass(post.id), post.gradient)} />
           ))}
           {authorPosts.length === 0 && (
             <p className="col-span-3 text-center text-fg-subtle text-sm py-16">No media yet.</p>
@@ -173,7 +174,7 @@ export default function ProfilePage() {
             <div key={category} className="rounded-lg border border-border bg-surface p-4">
               <div className="grid grid-cols-3 gap-1 mb-3">
                 {items.slice(0, 3).map((p) => (
-                  <div key={p.id} className={cn("aspect-square rounded-sm bg-gradient-to-br", p.gradient)} />
+                  <div key={p.id} className={cn("aspect-square rounded-sm", getSeededMediaClass(p.id), p.gradient)} />
                 ))}
               </div>
               <p className="font-semibold text-sm">{categoryLabels[category]}</p>

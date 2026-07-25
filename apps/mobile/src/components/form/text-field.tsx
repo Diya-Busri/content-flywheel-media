@@ -23,6 +23,7 @@ export const TextField = forwardRef<TextInputType, TextFieldProps>(function Text
       </ThemedText>
       <TextInput
         ref={ref}
+        accessibilityLabel={error ? `${label}. ${error}` : label}
         placeholderTextColor={theme.textSecondary}
         style={[
           styles.input,

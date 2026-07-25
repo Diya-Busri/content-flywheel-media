@@ -5,6 +5,7 @@ import { Play } from "lucide-react";
 import { mediaAssets } from "@/lib/media";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { Post } from "@/lib/types";
 
 interface VideoPostProps {
@@ -87,7 +88,7 @@ export function VideoPost({ post, isActive, preload, muted }: VideoPostProps) {
           className="h-full w-full object-cover"
         />
       ) : (
-        <div className={cn("h-full w-full bg-gradient-to-br", post.gradient)} />
+        <div className={cn("h-full w-full", getSeededMediaClass(post.id), post.gradient)} />
       )}
 
       {asset && !playing && (

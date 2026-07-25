@@ -222,7 +222,7 @@ export function PostDetails() {
         <section>
           <p className="mb-2 text-sm font-semibold">Feed Studio topics</p>
           <p className="mb-2 text-xs text-fg-subtle">
-            Helps Feed Studio classify this post for discovery — matches the categories used across Feed Forward.
+            Helps Feed Studio classify this post for discovery — matches the categories used across Zolop.
           </p>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(categoryLabels) as PostCategory[]).map((topic) => (

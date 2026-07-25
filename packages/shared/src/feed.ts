@@ -36,6 +36,7 @@ export const FEED_ITEM_KINDS = [
   "help_request",
   "progress_update",
   "recommendation",
+  "offer",
 ] as const;
 export type FeedItemKind = (typeof FEED_ITEM_KINDS)[number];
 
@@ -56,17 +57,49 @@ export const FEED_ITEM_VISIBILITIES = ["network", "discoverable"] as const;
 export type FeedItemVisibility = (typeof FEED_ITEM_VISIBILITIES)[number];
 
 /**
- * The two "listing" kinds — Opportunity and Help Request. Each has its own
- * detail table (opportunities/help_requests) and its own FeedItem variant,
- * deliberately kept separate rather than merged, but they share one
- * creation RPC (create_feed_listing), one composer component, and one card
- * component — this constant is what lets those shared pieces branch on
- * kind without hardcoding the two string literals everywhere.
+ * The "listing" kinds — Opportunity, Help Request, and (Phase 14) Offer.
+ * Each has its own detail table (opportunities/help_requests/offers) and
+ * its own FeedItem variant, deliberately kept separate rather than
+ * merged, but they share one creation RPC (create_feed_listing) — this
+ * constant is what lets that shared RPC-calling code branch on kind
+ * without hardcoding the string literals everywhere. Unlike Opportunity/
+ * Help Request, Offer does NOT share ListingCard/a plain link_url field
+ * (see FeedOffer's own comment) — only creation (ListingComposer,
+ * create_feed_listing) is shared three ways; rendering is offer-specific
+ * (OfferCard).
  */
-export const LISTING_KINDS = ["opportunity", "help_request"] as const;
+export const LISTING_KINDS = ["opportunity", "help_request", "offer"] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
 
 const MAX_MEDIA_ITEMS = 10;
+
+/**
+ * The approved Phase 3 video-length ceiling (Task 3.1/3.2), in
+ * milliseconds. Client-side pickers/validators (Task 3.2 onward) must
+ * import this rather than hardcoding 60000 — the two enforcement points
+ * that actually matter are here and `create_post`'s own migration, which
+ * cannot import this TypeScript value and instead hardcodes the identical
+ * literal in a named PL/pgSQL constant with a comment pointing back here.
+ * Those two numbers are not mechanically single-sourced and must be
+ * updated together by hand if this value ever changes — a deliberate,
+ * accepted drift risk, the same shape as the `profile-media` bucket's
+ * mime-type allowlist living in both `config.toml` and its own migration.
+ */
+export const MAX_VIDEO_DURATION_MS = 60_000;
+
+/**
+ * The existing `post-media` Storage bucket's file-size ceiling, in bytes
+ * (50 MiB) — not a new limit, just naming the one already enforced in two
+ * places: `supabase/migrations/20260719130500_create_post_media_storage_
+ * and_realtime.sql` (the bucket row's own `file_size_limit` value) and
+ * `supabase/config.toml`'s `[storage.buckets.post-media]` block. All three
+ * numbers must be updated together by hand if this ever changes — the
+ * same accepted cross-layer-drift posture as `MAX_VIDEO_DURATION_MS`.
+ * Client-side checks using this are a fast pre-check only; Task 3.5 owns
+ * authoritative pre-upload validation, since picker metadata doesn't
+ * always report file size.
+ */
+export const MAX_POST_MEDIA_BYTES = 52_428_800;
 
 /**
  * How many media items each format requires. `text` posts carry no media;

@@ -1,10 +1,11 @@
 import { categoryLabels } from "@/lib/feed-engine";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { Post } from "@/lib/types";
 
 export function TextPost({ post }: { post: Post }) {
   return (
-    <div className={cn("absolute inset-0 flex items-center justify-center p-10 bg-gradient-to-br", post.gradient)}>
+    <div className={cn("absolute inset-0 flex items-center justify-center p-10", getSeededMediaClass(post.id), post.gradient)}>
       <div
         aria-hidden
         className="absolute inset-0 opacity-25"

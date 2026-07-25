@@ -1,26 +1,15 @@
-import type {
-  FeedHelpRequest,
-  FeedItem,
-  FeedItemBase,
-  FeedItemKind,
-  FeedItemStatus,
-  FeedItemVisibility,
-  FeedOpportunity,
-  FeedPost,
-  FeedPostMedia,
-  FeedProgressUpdate,
-  FeedProgressUpdateMedia,
-  FeedRecommendation,
-  FeedRecommendationImage,
-  GoalStage,
-  Profile,
-} from '@feedforward/shared';
+import type { FeedItem, Profile } from '@feedforward/shared';
+import { isFeatureEnabled } from '@feedforward/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Share } from 'react-native';
+import { Alert, Share } from 'react-native';
 
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import type { ActionResult } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
+import { mapRpcRowToFeedItem, resolveMediaUrls, type FeedItemRpcRow } from '@/lib/feed-item-mapping';
 import { supabase } from '@/lib/supabase';
+import { useFollowAccount } from '@/lib/use-follow';
+import { useLikeBookmark } from '@/lib/use-like-bookmark';
 
 const PAGE_SIZE = 20;
 
@@ -34,6 +23,34 @@ const PAGE_SIZE = 20;
  * below, not the RPC itself (see Task 9.8, which added the optional
  * filter without changing its default unfiltered behavior). */
 const HOME_FEED_KINDS = ['post', 'progress_update'] as const;
+
+/**
+ * KNOWN TECHNICAL DEBT (recorded during Phase 14, not fixed): toggleBookmark
+ * below (and any future action shaped like it) determines its optimistic
+ * before/after state by looking the target item up in `items`, which this
+ * provider only ever populates from the Home feed — scoped to
+ * HOME_FEED_KINDS above. Opportunity and Help Request cards (ListingCard)
+ * call this same toggleBookmark for their own Save button, but those two
+ * kinds are never fetched into `items` (they're excluded from Home by the
+ * same HOME_FEED_KINDS restriction, and are only ever rendered via
+ * useProfileFeed's or useSearch's own separate, local item lists — see
+ * profile-content-list.tsx / discover.tsx). The result: `items.find(...)`
+ * finds nothing, toggleBookmark's early-return fires, and the Save button
+ * silently no-ops on every screen an Opportunity/Help Request card can
+ * actually appear on. This predates Phase 14 and is not caused by it —
+ * discovered while building Offer's own Save button (offer-card.tsx),
+ * which deliberately does NOT call this function, precisely to avoid
+ * inheriting this bug (see that file's own comment for the workaround).
+ * Fixing this properly means making ListingCard's Save button self-
+ * contained the same way OfferCard's is — out of scope here by design;
+ * left as a pointer for whoever picks this up next.
+ */
+
+// Task 13.3 — gates whether suggested accounts uses the new relevance-
+// scored get_suggested_accounts RPC. Off by default: with this false,
+// loadSuggestedAccounts below runs the exact same unpersonalized query
+// it ran before Phase 13 — byte-for-byte unchanged behavior.
+const DISCOVERY_V2_ENABLED = isFeatureEnabled('discovery_v2');
 
 type FeedContextValue = {
   items: FeedItem[];
@@ -75,309 +92,15 @@ function friendlyError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-/** The 'post' kind's jsonb payload shape, as built by get_opportunity_feed's
- * post arm — mirrors get_home_feed's row shape minus the fields already
- * covered by the envelope (id/author/created_at/...). */
-type PostPayload = {
-  format: FeedPost['format'];
-  caption: string | null;
-  status: FeedPost['status'];
-  like_count: number;
-  comment_count: number;
-  bookmark_count: number;
-  repost_count: number;
-  share_count: number;
-  liked: boolean;
-  bookmarked: boolean;
-  /** Raw jsonb_agg — no url/poster_url yet, those are filled in by
-   * resolveMediaUrls after this row is mapped. */
-  media: Omit<FeedPostMedia, 'url' | 'poster_url'>[] | null;
-};
-
-/** The 'progress_update' kind's jsonb payload shape, as built by
- * get_opportunity_feed's progress_update arm. */
-type ProgressUpdatePayload = {
-  body: string;
-  goal_label: string | null;
-  stage_from: GoalStage | null;
-  stage_to: GoalStage | null;
-  bookmarked: boolean;
-  comment_count: number;
-  media: Omit<FeedProgressUpdateMedia, 'url' | 'poster_url'>[] | null;
-};
-
-/** The 'recommendation' kind's jsonb payload shape, as built by
- * get_opportunity_feed's recommendation arm. No `media` array (unlike Post/
- * Progress Update) — a recommendation carries at most one plain image, not
- * an ordered list, so `image` is a single nullable object instead. */
-type RecommendationPayload = {
-  title: string;
-  reason: string;
-  link_url: string | null;
-  bookmarked: boolean;
-  comment_count: number;
-  image: Omit<FeedRecommendationImage, 'url'> | null;
-};
-
-/** The 'opportunity'/'help_request' kinds' jsonb payload shape, as built by
- * get_opportunity_feed's opportunity/help_request arms. Identical shape for
- * both — see LISTING_KINDS's comment on why the two kinds still get
- * separate FeedItem variants despite this. */
-type ListingPayload = {
-  title: string;
-  description: string;
-  link_url: string | null;
-  bookmarked: boolean;
-  comment_count: number;
-};
-
-/** Matches get_opportunity_feed's `returns table` column list exactly. */
-type OpportunityFeedRpcRow = {
-  id: string;
-  kind: FeedItemKind;
-  author_id: string;
-  status: FeedItemStatus;
-  visibility: FeedItemVisibility;
-  goal_category: string | null;
-  obstacle_tag_slugs: string[] | null;
-  intent_slugs: string[] | null;
-  skill_tags: string[] | null;
-  location_slug: string | null;
-  language: string | null;
-  seq: number;
-  created_at: string;
-  updated_at: string;
-  author_username: string;
-  author_display_name: string | null;
-  author_avatar_path: string | null;
-  author_is_private: boolean;
+/** get_opportunity_feed's row shape — the shared FeedItemRpcRow envelope
+ * plus the two ranking/pagination fields that are specific to this one
+ * RPC (see feed-item-mapping.ts's own comment on why those stay local
+ * here rather than joining the shared envelope type). Matches
+ * get_opportunity_feed's `returns table` column list exactly. */
+type OpportunityFeedRpcRow = FeedItemRpcRow & {
   rank_score: number;
   page_rank: number;
-  payload: unknown;
 };
-
-function mapRpcRowToFeedItem(row: OpportunityFeedRpcRow): FeedItem | null {
-  const base: FeedItemBase = {
-    id: row.id,
-    author: {
-      id: row.author_id,
-      username: row.author_username,
-      display_name: row.author_display_name,
-      avatar_path: row.author_avatar_path,
-      is_private: row.author_is_private,
-    },
-    status: row.status,
-    visibility: row.visibility,
-    goal_category: row.goal_category,
-    obstacle_tag_slugs: row.obstacle_tag_slugs ?? [],
-    intent_slugs: row.intent_slugs ?? [],
-    skill_tags: row.skill_tags ?? [],
-    location_slug: row.location_slug,
-    language: row.language,
-    seq: row.seq,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  };
-
-  switch (row.kind) {
-    case 'post': {
-      const payload = row.payload as PostPayload;
-      const post: FeedPost = {
-        id: row.id,
-        author_id: row.author_id,
-        format: payload.format,
-        caption: payload.caption,
-        status: payload.status,
-        like_count: payload.like_count,
-        comment_count: payload.comment_count,
-        bookmark_count: payload.bookmark_count,
-        repost_count: payload.repost_count,
-        share_count: payload.share_count,
-        seq: row.seq,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        liked: payload.liked,
-        bookmarked: payload.bookmarked,
-        media: (payload.media ?? []).map((item) => ({ ...item, url: null, poster_url: null })),
-        author: base.author,
-      };
-      return { ...base, kind: 'post', post };
-    }
-    case 'progress_update': {
-      const payload = row.payload as ProgressUpdatePayload;
-      const progress_update: FeedProgressUpdate = {
-        id: row.id,
-        author_id: row.author_id,
-        author: base.author,
-        goal_label: payload.goal_label,
-        stage_from: payload.stage_from,
-        stage_to: payload.stage_to,
-        body: payload.body,
-        bookmarked: payload.bookmarked,
-        comment_count: payload.comment_count,
-        media: (payload.media ?? []).map((item) => ({ ...item, url: null, poster_url: null })),
-        created_at: row.created_at,
-      };
-      return { ...base, kind: 'progress_update', progress_update };
-    }
-    case 'recommendation': {
-      const payload = row.payload as RecommendationPayload;
-      const recommendation: FeedRecommendation = {
-        id: row.id,
-        author_id: row.author_id,
-        author: base.author,
-        title: payload.title,
-        reason: payload.reason,
-        link_url: payload.link_url,
-        goal_category: row.goal_category as FeedRecommendation['goal_category'],
-        image: payload.image ? { ...payload.image, url: null } : null,
-        bookmarked: payload.bookmarked,
-        comment_count: payload.comment_count,
-        created_at: row.created_at,
-      };
-      return { ...base, kind: 'recommendation', recommendation };
-    }
-    case 'opportunity': {
-      const payload = row.payload as ListingPayload;
-      const opportunity: FeedOpportunity = {
-        id: row.id,
-        author_id: row.author_id,
-        author: base.author,
-        title: payload.title,
-        description: payload.description,
-        link_url: payload.link_url,
-        bookmarked: payload.bookmarked,
-        comment_count: payload.comment_count,
-        created_at: row.created_at,
-      };
-      return { ...base, kind: 'opportunity', opportunity };
-    }
-    case 'help_request': {
-      const payload = row.payload as ListingPayload;
-      const help_request: FeedHelpRequest = {
-        id: row.id,
-        author_id: row.author_id,
-        author: base.author,
-        title: payload.title,
-        description: payload.description,
-        link_url: payload.link_url,
-        bookmarked: payload.bookmarked,
-        comment_count: payload.comment_count,
-        created_at: row.created_at,
-      };
-      return { ...base, kind: 'help_request', help_request };
-    }
-    default:
-      // Kinds beyond post/progress_update don't have a client-side variant
-      // yet — see the Opportunity Feed architecture plan's phased rollout.
-      // Skipping unknown kinds rather than throwing keeps this forward-
-      // compatible if the RPC ever returns a kind this build of the
-      // client doesn't know how to render yet.
-      console.warn(`[feed] skipping feed item of unhandled kind: ${row.kind}`);
-      return null;
-  }
-}
-
-// Both post-media and progress-media are private buckets (see each
-// storage migration's comment on why), so a raw storage_path/poster_path
-// is never directly loadable — every page's media is resolved to
-// short-lived signed URLs right after fetching, one batched call per
-// bucket rather than one per image. 1 hour is long enough for a normal
-// scroll session and short enough to bound exposure if a URL is ever
-// captured somewhere it shouldn't be (logs, screenshots).
-const SIGNED_URL_EXPIRY_SECONDS = 60 * 60;
-
-async function signUrlsForBucket(bucket: string, paths: Set<string>): Promise<Map<string, string>> {
-  const urlByPath = new Map<string, string>();
-  if (!supabase || paths.size === 0) return urlByPath;
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrls(Array.from(paths), SIGNED_URL_EXPIRY_SECONDS);
-  if (error) {
-    console.warn(`[feed] failed to sign media URLs for ${bucket}:`, error.message);
-    return urlByPath;
-  }
-  for (const entry of data ?? []) {
-    if (entry.path && entry.signedUrl) urlByPath.set(entry.path, entry.signedUrl);
-  }
-  return urlByPath;
-}
-
-function resolveOne<T extends { storage_path: string; poster_path: string | null }>(
-  media: T,
-  urlByPath: Map<string, string>
-): T & { url: string | null; poster_url: string | null } {
-  return {
-    ...media,
-    url: urlByPath.get(media.storage_path) ?? null,
-    poster_url: media.poster_path ? (urlByPath.get(media.poster_path) ?? null) : null,
-  };
-}
-
-/** A recommendation's image has no poster_path (no video variant), so it
- * can't satisfy resolveOne's generic constraint — this is the one-off
- * equivalent for a single, plain image field instead of a media array. */
-function resolveImage(
-  image: Omit<FeedRecommendationImage, 'url'> | null,
-  urlByPath: Map<string, string>
-): FeedRecommendationImage | null {
-  if (!image) return null;
-  return { ...image, url: urlByPath.get(image.storage_path) ?? null };
-}
-
-async function resolveMediaUrls(items: FeedItem[]): Promise<FeedItem[]> {
-  if (!supabase) return items;
-  const postPaths = new Set<string>();
-  const progressPaths = new Set<string>();
-  const recommendationPaths = new Set<string>();
-  for (const item of items) {
-    if (item.kind === 'post') {
-      for (const media of item.post.media) {
-        postPaths.add(media.storage_path);
-        if (media.poster_path) postPaths.add(media.poster_path);
-      }
-    } else if (item.kind === 'progress_update') {
-      for (const media of item.progress_update.media) {
-        progressPaths.add(media.storage_path);
-        if (media.poster_path) progressPaths.add(media.poster_path);
-      }
-    } else if (item.kind === 'recommendation') {
-      if (item.recommendation.image) recommendationPaths.add(item.recommendation.image.storage_path);
-    }
-  }
-  if (postPaths.size === 0 && progressPaths.size === 0 && recommendationPaths.size === 0) return items;
-
-  const [postUrlByPath, progressUrlByPath, recommendationUrlByPath] = await Promise.all([
-    signUrlsForBucket('post-media', postPaths),
-    signUrlsForBucket('progress-media', progressPaths),
-    signUrlsForBucket('recommendation-media', recommendationPaths),
-  ]);
-
-  return items.map((item) => {
-    if (item.kind === 'post') {
-      return { ...item, post: { ...item.post, media: item.post.media.map((media) => resolveOne(media, postUrlByPath)) } };
-    }
-    if (item.kind === 'progress_update') {
-      return {
-        ...item,
-        progress_update: {
-          ...item.progress_update,
-          media: item.progress_update.media.map((media) => resolveOne(media, progressUrlByPath)),
-        },
-      };
-    }
-    if (item.kind === 'recommendation') {
-      return {
-        ...item,
-        recommendation: {
-          ...item.recommendation,
-          image: resolveImage(item.recommendation.image, recommendationUrlByPath),
-        },
-      };
-    }
-    return item;
-  });
-}
 
 type FeedPage = {
   items: FeedItem[];
@@ -422,6 +145,23 @@ function itemId(item: FeedItem): string {
 export function FeedProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  // Task 1.1: the single follow/unfollow implementation, also used by
+  // use-profile.ts's profile-screen follow/unfollow — see that hook's
+  // own comment. followUser below layers this provider's own
+  // suggestedAccounts side effect on top of it, the same way
+  // use-blocks.ts's useBlockedAccounts() layers list-removal on top of
+  // useBlockUser()'s shared unblockUser.
+  const { follow: followAccount } = useFollowAccount();
+  // Task 4.1: the single like/bookmark write implementation — see that
+  // hook's own comment. This provider still owns 100% of the optimistic-
+  // update/rollback logic below; the hook only performs the raw writes.
+  const { like, unlike, bookmarkPost, unbookmarkPost, bookmarkFeedItem, unbookmarkFeedItem } = useLikeBookmark();
+  // F10 — like/bookmark on the Home feed had no offline pre-check at all,
+  // unlike every other bookmark implementation in the app (ListingCard,
+  // OfferCard). Checked once here rather than per-card, since every card
+  // that toggles like/bookmark on this feed already funnels through this
+  // one provider's toggleLike/toggleBookmark.
+  const { isOnline } = useNetworkStatus();
 
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -437,6 +177,19 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
   const loadSuggestedAccounts = useCallback(async () => {
     if (!supabase || !userId) return;
+    // discovery_v2 off: exact same unpersonalized query as before Phase
+    // 13, unchanged. discovery_v2 on: the relevance-scored RPC (Task
+    // 13.3), which also fixes a real gap the direct query never had —
+    // already-followed accounts weren't excluded from it.
+    if (DISCOVERY_V2_ENABLED) {
+      const { data, error: fetchError } = await supabase.rpc('get_suggested_accounts', { p_limit: 10 });
+      if (fetchError) {
+        console.warn('[feed] failed to load suggested accounts:', fetchError.message);
+        return;
+      }
+      setSuggestedAccounts((data as Profile[] | null) ?? []);
+      return;
+    }
     const { data, error: fetchError } = await supabase
       .from('profiles_public')
       .select('*')
@@ -577,6 +330,10 @@ export function FeedProvider({ children }: { children: ReactNode }) {
 
       async toggleLike(targetId) {
         if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
+        if (!isOnline) {
+          Alert.alert("You're offline", 'Connect to the internet to like this.');
+          return { ok: false, error: "You're offline." };
+        }
         const target = items.find((item) => item.id === targetId);
         if (!target || target.kind !== 'post') return { ok: false, error: 'Post not found.' };
         const wasLiked = target.post.liked;
@@ -596,11 +353,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
           )
         );
 
-        const { error: mutationError } = wasLiked
-          ? await supabase.from('likes').delete().eq('post_id', targetId).eq('user_id', userId)
-          : await supabase.from('likes').insert({ post_id: targetId, user_id: userId });
+        const result = wasLiked ? await unlike(targetId) : await like(targetId);
 
-        if (mutationError) {
+        if (!result.ok) {
           setItems((prev) =>
             prev.map((item) =>
               item.id === targetId && item.kind === 'post'
@@ -615,13 +370,17 @@ export function FeedProvider({ children }: { children: ReactNode }) {
                 : item
             )
           );
-          return { ok: false, error: friendlyError(mutationError, 'Could not update like.') };
+          return result;
         }
         return { ok: true };
       },
 
       async toggleBookmark(targetId) {
         if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
+        if (!isOnline) {
+          Alert.alert("You're offline", 'Connect to the internet to save this.');
+          return { ok: false, error: "You're offline." };
+        }
         const target = items.find((item) => item.id === targetId);
         if (
           !target ||
@@ -629,7 +388,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
             target.kind !== 'progress_update' &&
             target.kind !== 'recommendation' &&
             target.kind !== 'opportunity' &&
-            target.kind !== 'help_request')
+            target.kind !== 'help_request' &&
+            target.kind !== 'offer')
         ) {
           return { ok: false, error: 'This item cannot be bookmarked.' };
         }
@@ -643,7 +403,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
                 ? target.recommendation.bookmarked
                 : kind === 'opportunity'
                   ? target.opportunity.bookmarked
-                  : target.help_request.bookmarked;
+                  : kind === 'help_request'
+                    ? target.help_request.bookmarked
+                    : target.offer.bookmarked;
 
         // Progress updates, recommendations, opportunities and help
         // requests have no bookmark_count field at all (never displayed
@@ -668,24 +430,26 @@ export function FeedProvider({ children }: { children: ReactNode }) {
           if (item.kind === 'help_request') {
             return { ...item, help_request: { ...item.help_request, bookmarked } };
           }
+          if (item.kind === 'offer') {
+            return { ...item, offer: { ...item.offer, bookmarked } };
+          }
           return item;
         }
 
         setItems((prev) => prev.map((item) => withBookmarked(item, !wasBookmarked)));
 
-        const mutation =
+        const result =
           kind === 'post'
             ? wasBookmarked
-              ? supabase.from('bookmarks').delete().eq('post_id', targetId).eq('user_id', userId)
-              : supabase.from('bookmarks').insert({ post_id: targetId, user_id: userId })
+              ? await unbookmarkPost(targetId)
+              : await bookmarkPost(targetId)
             : wasBookmarked
-              ? supabase.from('feed_item_bookmarks').delete().eq('feed_item_id', targetId).eq('user_id', userId)
-              : supabase.from('feed_item_bookmarks').insert({ feed_item_id: targetId, user_id: userId });
-        const { error: mutationError } = await mutation;
+              ? await unbookmarkFeedItem(targetId)
+              : await bookmarkFeedItem(targetId);
 
-        if (mutationError) {
+        if (!result.ok) {
           setItems((prev) => prev.map((item) => withBookmarked(item, wasBookmarked)));
-          return { ok: false, error: friendlyError(mutationError, 'Could not update bookmark.') };
+          return result;
         }
         return { ok: true };
       },
@@ -716,11 +480,8 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       },
 
       async followUser(followeeId) {
-        if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
-        const { error: mutationError } = await supabase
-          .from('follows')
-          .insert({ follower_id: userId, followee_id: followeeId });
-        if (mutationError) return { ok: false, error: friendlyError(mutationError, 'Could not follow this account.') };
+        const result = await followAccount(followeeId);
+        if (!result.ok) return result;
         setSuggestedAccounts((prev) => prev.filter((a) => a.id !== followeeId));
         return { ok: true };
       },
@@ -737,6 +498,14 @@ export function FeedProvider({ children }: { children: ReactNode }) {
       userId,
       loadSuggestedAccounts,
       lastPageRank,
+      followAccount,
+      like,
+      unlike,
+      bookmarkPost,
+      unbookmarkPost,
+      bookmarkFeedItem,
+      unbookmarkFeedItem,
+      isOnline,
     ]
   );
 

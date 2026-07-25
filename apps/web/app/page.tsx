@@ -6,10 +6,6 @@ import {
   Image as ImageIcon,
   Layers,
   Type,
-  Users,
-  Sparkles,
-  ShoppingBag,
-  Newspaper,
   Check,
   X,
 } from "lucide-react";
@@ -57,7 +53,7 @@ export default function LandingPage() {
             </Link>
           </nav>
           <Link href="/feed">
-            <Button size="sm">Explore the prototype</Button>
+            <Button size="sm">Explore Zolop</Button>
           </Link>
         </div>
       </header>
@@ -65,11 +61,11 @@ export default function LandingPage() {
       <main className="flex-1">
         <section className="max-w-6xl mx-auto px-4 md:px-6 pt-14 pb-20 md:pt-20 md:pb-28 grid md:grid-cols-2 gap-12 items-center">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 text-accent text-xs font-semibold px-3 py-1.5 mb-6">
-              <Sparkles size={13} /> Product prototype
-            </span>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.05]">
-              Social media that works for you.
+              <span style={{ backgroundImage: "var(--gradient-brand)", backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent" }}>
+                Discover
+              </span>{" "}
+              what&apos;s next.
             </h1>
             <p className="text-lg text-fg-muted mt-6 max-w-lg leading-relaxed">
               Post what you love, discover new people and decide what deserves your attention.
@@ -77,7 +73,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap gap-3 mt-8">
               <Link href="/feed">
                 <Button size="lg">
-                  Explore the prototype <ArrowRight size={17} />
+                  Explore Zolop <ArrowRight size={17} />
                 </Button>
               </Link>
               <Link href="/feed-studio">
@@ -86,9 +82,6 @@ export default function LandingPage() {
                 </Button>
               </Link>
             </div>
-            <p className="text-xs text-fg-subtle mt-6">
-              A working prototype — every interaction here runs on local mock data.
-            </p>
           </div>
           <div className="flex justify-center gap-6">
             <PhoneMockup className="hidden sm:flex -rotate-3 translate-y-6">
@@ -106,7 +99,7 @@ export default function LandingPage() {
               One place for everything you&apos;d normally post
             </h2>
             <p className="text-fg-muted mt-3 max-w-lg leading-relaxed">
-              Feed Forward isn&apos;t built around one format. Post whatever fits what you&apos;re
+              Zolop isn&apos;t built around one format. Post whatever fits what you&apos;re
               sharing — creators, casual updates, and everything between are equally at home.
             </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
@@ -163,7 +156,7 @@ export default function LandingPage() {
               Hidden algorithm vs. user-directed feed
             </h2>
             <p className="text-fg-muted mt-3 max-w-lg leading-relaxed">
-              Most feeds make the choices for you, quietly. Feed Forward puts the same choices in
+              Most feeds make the choices for you, quietly. Zolop puts the same choices in
               your hands.
             </p>
             <div className="grid md:grid-cols-2 gap-4 mt-10">
@@ -184,7 +177,7 @@ export default function LandingPage() {
                 </ul>
               </div>
               <div className="rounded-lg border border-accent/30 bg-accent/5 p-6">
-                <p className="font-semibold text-accent mb-4">Feed Forward</p>
+                <p className="font-semibold text-accent mb-4">Zolop</p>
                 <ul className="flex flex-col gap-3">
                   {[
                     "Every major ranking lever is visible in Feed Studio",
@@ -225,46 +218,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-border py-16 px-4 md:px-6">
-          <div className="max-w-6xl mx-auto grid sm:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-border bg-surface p-6 flex items-start gap-4">
-              <Users size={20} className="text-accent shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-fg mb-1">Room for every creator size</p>
-                <p className="text-sm text-fg-muted leading-relaxed">
-                  Smaller creator boost gives new voices real visibility, not just top accounts.
-                </p>
-              </div>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-6 flex items-start gap-4">
-              <Newspaper size={20} className="text-accent shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-fg mb-1">Your call on sensitive topics</p>
-                <p className="text-sm text-fg-muted leading-relaxed">
-                  Dial political content up, down, or off — same for AI-generated posts.
-                </p>
-              </div>
-            </div>
-            <div className="rounded-lg border border-border bg-surface p-6 flex items-start gap-4">
-              <ShoppingBag size={20} className="text-accent shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-fg mb-1">Shopping content, on your terms</p>
-                <p className="text-sm text-fg-muted leading-relaxed">
-                  Keep product posts in the mix or push them out entirely.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="border-t border-border py-20 px-4 md:px-6">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-              Try the prototype
+              Try it yourself
             </h2>
             <p className="text-fg-muted mt-3 leading-relaxed">
-              This build runs entirely on local mock data — explore the feed, tune Feed Studio,
-              and click through every screen.
+              Explore the feed, tune Feed Studio, and click through every screen.
             </p>
             <EarlyAccessForm />
             <p className="text-xs text-fg-subtle mt-4">
@@ -278,7 +238,7 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <Logo />
           <p className="text-xs text-fg-subtle text-center sm:text-right">
-            Feed Forward is an original concept prototype built for demonstration purposes.
+            Zolop is an original concept prototype built for demonstration purposes.
           </p>
         </div>
       </footer>

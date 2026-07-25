@@ -98,7 +98,7 @@ export default function ResetPasswordScreen() {
       <ThemedView style={styles.flex}>
         <SafeAreaView style={styles.flex}>
           <View style={styles.centerContent}>
-            <Ionicons name="alert-circle-outline" size={40} color="#FF6B6B" />
+            <Ionicons name="alert-circle-outline" size={40} color={theme.error} />
             <ThemedText type="subtitle" style={styles.title}>
               Link expired
             </ThemedText>

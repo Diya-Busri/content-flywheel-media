@@ -76,6 +76,7 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
       <Pressable
         onPress={openPicker}
         accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selectedDate ? selectedDate.toLocaleDateString() : 'Select date of birth'}${error ? `. ${error}` : ''}`}
         style={[
           styles.field,
           { backgroundColor: theme.backgroundElement, borderColor: error ? '#FF6B6B' : theme.border },

@@ -6,7 +6,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-upbeat-pulse",
     title: "Pulse Line",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Upbeat",
     durationSec: 10,
     url: "/media/audio/upbeat-pulse.mp3",
@@ -16,7 +16,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-bright-bounce",
     title: "Bright Bounce",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Upbeat",
     durationSec: 10,
     url: "/media/audio/bright-bounce.mp3",
@@ -26,7 +26,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-chill-glow",
     title: "Chill Glow",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Chill",
     durationSec: 10,
     url: "/media/audio/chill-glow.mp3",
@@ -36,7 +36,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-lofi-drift",
     title: "Lo-fi Drift",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Lo-fi",
     durationSec: 10,
     url: "/media/audio/lofi-drift.mp3",
@@ -46,7 +46,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-cinematic-rise",
     title: "Cinematic Rise",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Cinematic",
     durationSec: 10,
     url: "/media/audio/cinematic-rise.mp3",
@@ -56,7 +56,7 @@ export const musicLibrary: MusicTrack[] = [
   {
     id: "m-ambient-air",
     title: "Ambient Air",
-    artist: "Feed Forward Originals",
+    artist: "Zolop Originals",
     category: "Chill",
     durationSec: 10,
     url: "/media/audio/ambient-air.mp3",

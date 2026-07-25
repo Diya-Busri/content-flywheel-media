@@ -2,8 +2,12 @@ import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js/mobile";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "./countries";
+import { ACCOUNT_MODE_SLUGS, type AccountMode } from "./account-modes";
+import { APP_EVENT_TYPES } from "./app-events";
 import { GUIDANCE_CATEGORY_SLUGS } from "./ai-guidance";
 import { FEED_ITEM_VISIBILITIES, LISTING_KINDS, MEDIA_TYPES, POST_FORMATS, isValidMediaCountForFormat } from "./feed";
+import { POLL_RESPONSE_SLUGS, type PollResponseType } from "./poll-responses";
+import { POST_PURPOSE_SLUGS, type PostPurpose } from "./post-purposes";
 import { REPORT_KINDS, REPORT_REASON_SLUGS } from "./trust-safety";
 import {
   GOAL_CATEGORY_SLUGS,
@@ -27,11 +31,116 @@ export const displayNameSchema = z.string().min(1, "Display name is required").m
 
 export const bioSchema = z.string().max(160).optional();
 
+/**
+ * Phase 9, Task 9.1 — deliberately stricter than usernameSchema: lowercase
+ * alphanumeric with single internal hyphens only, no mixed case, no
+ * dots/underscores. Normalizes to lowercase before validation so a
+ * caller can pass mixed-case input (e.g. derived from a display name)
+ * and get a normalized slug back, matching what the database's plain
+ * unique index on communities.slug expects — no lower() expression index
+ * needed there, unlike profiles.username's case-insensitive uniqueness.
+ */
+export const communitySlugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Slug must be at least 3 characters")
+  .max(40, "Slug must be 40 characters or fewer")
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slugs can only contain lowercase letters, numbers, and single hyphens");
+
+export const communityNameSchema = z.string().trim().min(1, "Community name is required").max(100);
+
+export const communityDescriptionSchema = z.string().max(500).optional();
+
+/**
+ * Phase 9, Task 9.3 — the composed shape create_community's future
+ * caller will validate against client-side before ever reaching the
+ * RPC. Field-level rules live entirely in the three schemas above; this
+ * just assembles them, the same way editProfileSchema assembles its own
+ * field-level schemas rather than redefining them.
+ */
+export const createCommunitySchema = z.object({
+  name: communityNameSchema,
+  slug: communitySlugSchema,
+  description: communityDescriptionSchema,
+});
+
 export const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
 export const postFormatSchema = z.enum(POST_FORMATS);
 
-export const postCaptionSchema = z.string().max(2200).optional();
+export const postCaptionSchema = z.string().max(2200, "Caption is too long.").optional();
+
+/**
+ * The optional purpose tag shared by posts and progress updates (Phase 7,
+ * Task 7.2). Built as a custom validator over POST_PURPOSE_SLUGS
+ * (post-purposes.ts's own derived slug list) rather than z.enum() —
+ * z.enum() requires a literal tuple type, and POST_PURPOSE_SLUGS is
+ * deliberately a widened readonly array so PostPurpose stays derived from
+ * POST_PURPOSES alone, with no second hand-maintained list anywhere. See
+ * post-purposes.ts's own comment on why. `.nullable().optional()` (in
+ * that order, matching every other optional-enum-like field in this
+ * file) means omitted and explicit null both bypass the custom check
+ * entirely, exactly like z.enum(...).nullable().optional() already does
+ * for stageTo below.
+ */
+export const postPurposeSchema = z
+  .custom<PostPurpose>((value) => POST_PURPOSE_SLUGS.includes(value as PostPurpose), {
+    message: "Unknown post purpose.",
+  })
+  .nullable()
+  .optional();
+
+/**
+ * A poll response's own fixed value (Phase 10, Task 10.2) — same
+ * z.custom()-over-a-derived-slug-list pattern as postPurposeSchema, for
+ * the same reason (POLL_RESPONSE_SLUGS is a widened readonly array, not a
+ * literal tuple, so z.enum() isn't usable here either). Deliberately
+ * *not* `.nullable().optional()` like postPurposeSchema — a post's
+ * purpose is an optional tag on otherwise-complete content, but a poll
+ * response has no meaning without a chosen value; whichever future
+ * schema composes this into an actual "respond to poll" input shape
+ * should require it.
+ */
+export const pollResponseSchema = z.custom<PollResponseType>(
+  (value) => POLL_RESPONSE_SLUGS.includes(value as PollResponseType),
+  { message: "Unknown poll response." }
+);
+
+/**
+ * Free text attached only to a 'feedback' poll response (Task 10.2) —
+ * same trim/min/max shape as commentBodySchema, mirroring the database's
+ * own poll_responses_feedback_text_consistency check constraint (which
+ * this schema cannot see or enforce cross-field on its own; that
+ * conditional requirement belongs to whichever future composed "respond
+ * to poll" schema validates response and feedbackText together).
+ * Standalone and optional at this field level, matching how
+ * communityDescriptionSchema exists on its own before createCommunitySchema
+ * later composes it — there is no composed poll-response schema yet,
+ * since no RPC exists for one to validate input for.
+ */
+export const feedbackTextSchema = z
+  .string()
+  .trim()
+  .min(1, "Feedback needs some text.")
+  .max(2200, "Feedback is too long.")
+  .optional();
+
+/**
+ * Task 8.4 — optional (not nullable: profiles.account_mode is NOT NULL,
+ * there's no "unset" state to represent) so editProfileSchema stays
+ * usable by createProfile() at sign-up, which never supplies this field
+ * and doesn't need to — the database default ('personal') already covers
+ * account creation; mode selection is an edit-profile-only concern.
+ * Reads ACCOUNT_MODE_SLUGS directly, same z.custom() pattern as
+ * postPurposeSchema, for the same reason: one canonical source, no
+ * second hand-written literal tuple purely for z.enum().
+ */
+export const accountModeSchema = z
+  .custom<AccountMode>((value) => ACCOUNT_MODE_SLUGS.includes(value as AccountMode), {
+    message: "Unknown account mode.",
+  })
+  .optional();
 
 export const commentBodySchema = z
   .string()
@@ -46,6 +155,20 @@ export const postMediaItemSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   durationMs: z.number().int().positive().optional(),
+});
+
+/**
+ * Task 3.1's own media-item shape — extends postMediaItemSchema with a
+ * required position, rather than adding position to the base schema.
+ * create_progress_update (and createProgressUpdateSchema, below) still
+ * follows array-order positioning with no explicit position field; adding
+ * a required field to postMediaItemSchema itself would have broken that
+ * caller. create_post and create_poll (Task 10.6) both consume this
+ * schema — poll_media (Task 10.3) is structurally identical to post_media,
+ * so no poll-specific alias was introduced.
+ */
+export const createPostMediaItemSchema = postMediaItemSchema.extend({
+  position: z.number().int().min(0).max(9),
 });
 
 const MIN_AGE_YEARS = 13;
@@ -191,17 +314,112 @@ export const editProfileSchema = z.object({
   displayName: displayNameSchema,
   bio: bioSchema,
   isPrivate: z.boolean(),
+  accountMode: accountModeSchema,
+});
+
+const PROFILE_LINK_ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
+
+/**
+ * Stricter than the bare `z.string().url()` used elsewhere (e.g.
+ * createRecommendationSchema's linkUrl) — profile links are rendered as a
+ * tap-to-open affordance on someone else's profile, so the scheme
+ * allowlist is enforced here, not left to whatever a URL parser happens to
+ * accept. Rejects `javascript:`/`data:`/anything but http(s) explicitly,
+ * and normalizes (trims, lowercases scheme+host) before storage so the
+ * same link never round-trips into two different-looking strings.
+ */
+export const profileLinkUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter a URL")
+  .max(500, "URL is too long")
+  .transform((value, ctx) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(value);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Enter a valid link (starting with http:// or https://)" });
+      return z.NEVER;
+    }
+    if (!PROFILE_LINK_ALLOWED_PROTOCOLS.has(parsed.protocol)) {
+      ctx.addIssue({ code: "custom", message: "Links must start with http:// or https://" });
+      return z.NEVER;
+    }
+    parsed.protocol = parsed.protocol.toLowerCase();
+    parsed.hostname = parsed.hostname.toLowerCase();
+    return parsed.toString();
+  });
+
+export const profileLinkLabelSchema = z
+  .string()
+  .trim()
+  .max(60, "Label is too long")
+  .optional()
+  .transform((value) => (value && value.length > 0 ? value : undefined));
+
+export const profileLinkSchema = z.object({
+  url: profileLinkUrlSchema,
+  label: profileLinkLabelSchema,
 });
 
 export const createPostSchema = z
   .object({
     format: postFormatSchema,
     caption: postCaptionSchema,
-    media: z.array(postMediaItemSchema).max(10).default([]),
+    media: z.array(createPostMediaItemSchema).max(10).default([]),
+    purpose: postPurposeSchema,
+    // Phase 9, Task 9.4 — optional, infrastructure only: no UI sets this
+    // yet. Membership is validated server-side by create_post itself
+    // (is_community_member), not here — this is only a UUID shape check.
+    // Nullable and optional, matching postPurposeSchema's own convention,
+    // so callers can uniformly pass `params.communityId ?? null`.
+    communityId: z.string().uuid().nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (!isValidMediaCountForFormat(data.format, data.media.length)) {
       ctx.addIssue({ code: "custom", message: "Media count doesn't match the selected format", path: ["media"] });
+    }
+  });
+
+/**
+ * Task 10.6 — the smallest approved interpretation of poll "Owner tools":
+ * a create_poll caller's input shape. question mirrors listingTitleSchema's
+ * own bounds (1-120 chars), matching polls.question's own check
+ * constraint exactly. media reuses createPostMediaItemSchema verbatim —
+ * see that schema's own updated comment.
+ */
+export const pollQuestionSchema = z.string().min(1, "A poll needs a question").max(120, "Question is too long");
+
+export const createPollSchema = z.object({
+  question: pollQuestionSchema,
+  media: z.array(createPostMediaItemSchema).max(10).default([]),
+});
+
+/**
+ * Task 10.9 — the composed input shape respond_to_poll's caller validates
+ * client-side, assembling pollResponseSchema and feedbackTextSchema
+ * exactly as each schema's own comment anticipated ("whichever future
+ * schema composes this into an actual 'respond to poll' input shape"),
+ * mirroring createCommunitySchema's own "assemble existing field-level
+ * schemas" pattern. The superRefine mirrors poll_responses'
+ * poll_responses_feedback_text_consistency check constraint: feedbackText
+ * required only when response is 'feedback'.
+ */
+export const respondToPollSchema = z
+  .object({
+    response: pollResponseSchema,
+    feedbackText: feedbackTextSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (data.response === "feedback" && !data.feedbackText?.trim()) {
+      ctx.addIssue({ code: "custom", message: "Feedback needs some text.", path: ["feedbackText"] });
+    }
+    if (data.response !== "feedback" && data.feedbackText) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Feedback text is only valid for a feedback response.",
+        path: ["feedbackText"],
+      });
     }
   });
 
@@ -218,6 +436,7 @@ export const createProgressUpdateSchema = z
     goalLabel: z.string().max(80).nullable().optional(),
     stageTo: z.enum(GOAL_STAGES).nullable().optional(),
     media: z.array(postMediaItemSchema).max(10).default([]),
+    purpose: postPurposeSchema,
   })
   .superRefine((data, ctx) => {
     if (data.stageTo && !data.userGoalId) {
@@ -339,6 +558,10 @@ export const contentAnalysisConsentInputSchema = z.object({
   granted: z.boolean(),
 });
 
+export const contentFlywheelConsentInputSchema = z.object({
+  granted: z.boolean(),
+});
+
 // AI guidance -------------------------------------------------------------
 //
 // One-shot request only — no id, no thread, nothing to identify a prior
@@ -363,6 +586,19 @@ export const createReportSchema = z.object({
   details: z.string().trim().max(1000, "Keep details under 1000 characters.").optional(),
 });
 
+// App events (Phase 12, Task 12.1) -----------------------------------------
+//
+// Client-side shape check only — record_app_event's own check constraint
+// on event_type is the actual, authoritative validation (this schema
+// exists so a bad call fails fast in the client before the round trip,
+// same posture as every other RPC-input schema in this file).
+
+export const recordAppEventSchema = z.object({
+  eventType: z.enum(APP_EVENT_TYPES),
+  feedItemId: z.string().uuid().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PhoneVerificationInput = z.infer<typeof phoneVerificationSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -371,6 +607,8 @@ export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type UsernameSetupInput = z.infer<typeof usernameSetupSchema>;
 export type EditProfileInput = z.infer<typeof editProfileSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type CreatePollInput = z.infer<typeof createPollSchema>;
+export type RespondToPollInput = z.infer<typeof respondToPollSchema>;
 export type CreateProgressUpdateInput = z.infer<typeof createProgressUpdateSchema>;
 export type CreateFeedListingInput = z.infer<typeof createFeedListingSchema>;
 export type UserGoalInput = z.infer<typeof userGoalInputSchema>;
@@ -378,5 +616,7 @@ export type ObstacleInput = z.infer<typeof obstacleInputSchema>;
 export type IntentInput = z.infer<typeof intentInputSchema>;
 export type MemoryEntryInput = z.infer<typeof memoryEntryInputSchema>;
 export type ContentAnalysisConsentInput = z.infer<typeof contentAnalysisConsentInputSchema>;
+export type ContentFlywheelConsentInput = z.infer<typeof contentFlywheelConsentInputSchema>;
+export type RecordAppEventInput = z.infer<typeof recordAppEventSchema>;
 export type AskGuidanceInput = z.infer<typeof askGuidanceSchema>;
 export type CreateReportInput = z.infer<typeof createReportSchema>;

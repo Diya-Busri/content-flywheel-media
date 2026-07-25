@@ -1,17 +1,29 @@
+import { isFeatureEnabled, supportsBrandLogo } from '@feedforward/shared';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { AccountModeBadge } from '@/components/profile/account-mode-badge';
+import { FollowCounts } from '@/components/profile/follow-counts';
 import { ProfileContentList } from '@/components/profile/profile-content-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
+import { confirmDestructiveAction } from '@/lib/confirm-action';
 import { useBlockUser } from '@/lib/use-blocks';
+import { useFollowCounts } from '@/lib/use-follow-counts';
 import { useProfile } from '@/lib/use-profile';
+import { getProfileMediaUrl } from '@/lib/use-profile-media';
+import { openProfileLink } from '@/lib/use-profile-links';
+
+const AVATAR_UI_ENABLED = isFeatureEnabled('profile_customisation_v1');
 
 /**
  * The public profile route anticipated by feed-item-header.tsx's own
@@ -24,9 +36,17 @@ export default function PublicProfileScreen() {
   const navigation = useNavigation();
   const theme = useTheme();
 
-  const { profile, followStatus, isSelf, isLoading, isMutating, error, follow, unfollow } = useProfile(username);
+  const { profile, followStatus, isSelf, isLoading, isMutating, error, refresh, follow, unfollow } =
+    useProfile(username);
   const { blockUser } = useBlockUser();
   const [isBlocking, setIsBlocking] = useState(false);
+  const { isOnline } = useNetworkStatus();
+  const {
+    followerCount,
+    followingCount,
+    isLoading: isFollowCountsLoading,
+    refresh: refreshFollowCounts,
+  } = useFollowCounts(profile?.id ?? null);
 
   // A private account's content is never visible to a non-follower under
   // feed_items_is_visible_to() regardless — this just avoids firing the
@@ -43,6 +63,16 @@ export default function PublicProfileScreen() {
 
   async function handleBlock() {
     if (!profile) return;
+    const confirmed = await confirmDestructiveAction({
+      title: `Block @${profile.username}?`,
+      message: 'They will no longer be able to see your profile or content, or contact you.',
+      confirmLabel: 'Block',
+    });
+    if (!confirmed) return;
+    if (!isOnline) {
+      Alert.alert("You're offline", 'Connect to the internet to block this account.');
+      return;
+    }
     setIsBlocking(true);
     const result = await blockUser(profile.id);
     setIsBlocking(false);
@@ -53,6 +83,16 @@ export default function PublicProfileScreen() {
     // The profile no longer resolves for either party once blocked (see
     // get_profile_by_username's own comment) — nothing left to show here.
     router.replace('/(tabs)');
+  }
+
+  async function handleFollowToggle() {
+    if (!isOnline) return;
+    const result = followStatus === 'none' ? await follow() : await unfollow();
+    // F10 — the two counts live in their own hook/RPC, separate from
+    // useProfile's own follow()/unfollow(), so a successful mutation
+    // needs its own explicit refresh here rather than piggybacking on
+    // useProfile's internal reload.
+    if (result.ok) refreshFollowCounts();
   }
 
   function handleReport() {
@@ -90,6 +130,10 @@ export default function PublicProfileScreen() {
             <ThemedText type="default" themeColor="textSecondary" style={styles.centerText}>
               {error ?? 'This profile could not be found.'}
             </ThemedText>
+            {/* F4 (Year 1.5 frontend audit) — refresh() already existed on
+                useProfile; this screen just never called it. Matches F2's
+                (Discover) and F3's (composers) own retry pattern. */}
+            <PrimaryButton label="Try again" variant="secondary" onPress={refresh} />
           </View>
         </SafeAreaView>
       </ThemedView>
@@ -98,53 +142,105 @@ export default function PublicProfileScreen() {
 
   const authorName = profile.display_name ?? profile.username;
   const initial = authorName.charAt(0).toUpperCase();
+  const avatarUrl = AVATAR_UI_ENABLED ? getProfileMediaUrl(profile.avatar_path) : null;
+  const bannerUrl = AVATAR_UI_ENABLED ? getProfileMediaUrl(profile.banner_path) : null;
+  // Task 8.4 — activates the logo rendering Task 8.3 deferred here:
+  // profile (ProfileWithLinks) now carries account_mode, so this screen
+  // can finally gate correctly. Same posture as (tabs)/profile.tsx: gated
+  // only by supportsBrandLogo, never by creator_business_modes_v1, and
+  // never rendered for 'personal' even if brand_logo_path holds a value
+  // from a prior creator/business period.
+  const logoEligible = supportsBrandLogo(profile.account_mode);
+  const logoUrl = logoEligible ? getProfileMediaUrl(profile.brand_logo_path) : null;
 
   const header = (
-    <View style={styles.header}>
-      <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="title" style={styles.avatarInitial}>
-          {initial}
-        </ThemedText>
-      </View>
+    <View>
+      {/* No fallback artwork when absent — the section simply doesn't
+          render, unlike avatar's initial-letter fallback. */}
+      {bannerUrl ? <Image source={{ uri: bannerUrl }} style={styles.banner} contentFit="cover" /> : null}
 
-      <View style={styles.nameRow}>
-        <ThemedText type="subtitle" style={styles.displayName}>
-          {authorName}
-        </ThemedText>
-        {profile.is_private ? <Ionicons name="lock-closed" size={16} color={theme.textSecondary} /> : null}
-      </View>
-      <ThemedText type="default" themeColor="textSecondary">
-        @{profile.username}
-      </ThemedText>
-
-      {profile.bio ? (
-        <ThemedText type="default" style={styles.bio}>
-          {profile.bio}
-        </ThemedText>
-      ) : null}
-
-      {!isSelf ? (
-        <View style={styles.actionsRow}>
-          <View style={styles.actions}>
-            <PrimaryButton
-              label={followStatus === 'accepted' ? 'Following' : followStatus === 'pending' ? 'Requested' : 'Follow'}
-              variant={followStatus === 'none' ? 'primary' : 'secondary'}
-              isLoading={isMutating}
-              onPress={followStatus === 'none' ? follow : unfollow}
-            />
-          </View>
-          <Pressable
-            onPress={showMoreActions}
-            disabled={isBlocking}
-            accessibilityRole="button"
-            accessibilityLabel="More actions"
-            style={[styles.moreButton, { borderColor: theme.border }]}>
-            <Ionicons name="ellipsis-horizontal" size={20} color={theme.text} />
-          </Pressable>
+      <View style={styles.header}>
+        <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <ThemedText type="title" style={styles.avatarInitial}>
+              {initial}
+            </ThemedText>
+          )}
         </View>
-      ) : null}
 
-      <View style={styles.sectionDivider} />
+        {/* No fallback art when absent or ineligible — same posture as
+            banner (unlike avatar's initial-letter fallback). */}
+        {logoUrl ? (
+          <Image source={{ uri: logoUrl }} style={styles.logo} contentFit="cover" accessibilityLabel="Profile logo" />
+        ) : null}
+
+        <View style={styles.nameRow}>
+          <ThemedText type="subtitle" style={styles.displayName}>
+            {authorName}
+          </ThemedText>
+          {profile.is_private ? <Ionicons name="lock-closed" size={16} color={theme.textSecondary} /> : null}
+        </View>
+        <ThemedText type="default" themeColor="textSecondary">
+          @{profile.username}
+        </ThemedText>
+
+        <FollowCounts followerCount={followerCount} followingCount={followingCount} isLoading={isFollowCountsLoading} />
+
+        <AccountModeBadge mode={profile.account_mode} />
+
+        {profile.bio ? (
+          <ThemedText type="default" style={styles.bio}>
+            {profile.bio}
+          </ThemedText>
+        ) : null}
+
+        {!isSelf && !isOnline ? (
+          <OfflineNotice message="You're offline. Connect to the internet to follow or block this account." />
+        ) : null}
+
+        {!isSelf ? (
+          <View style={styles.actionsRow}>
+            <View style={styles.actions}>
+              <PrimaryButton
+                label={followStatus === 'accepted' ? 'Following' : followStatus === 'pending' ? 'Requested' : 'Follow'}
+                variant={followStatus === 'none' ? 'primary' : 'secondary'}
+                isLoading={isMutating}
+                disabled={!isOnline}
+                onPress={handleFollowToggle}
+              />
+            </View>
+            <Pressable
+              onPress={showMoreActions}
+              disabled={isBlocking}
+              accessibilityRole="button"
+              accessibilityLabel="More actions"
+              style={[styles.moreButton, { borderColor: theme.border }]}>
+              <Ionicons name="ellipsis-horizontal" size={20} color={theme.text} />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {AVATAR_UI_ENABLED && profile.links.length > 0 ? (
+          <View style={styles.linksList}>
+            {profile.links.map((link) => (
+              <Pressable
+                key={link.id}
+                // A failed open is silently ignored here — a broken link
+                // isn't worth interrupting the viewer with an alert.
+                onPress={() => openProfileLink(link.url)}
+                accessibilityRole="link">
+                <ThemedText type="default" themeColor="accent">
+                  {link.label || link.url}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.sectionDivider} />
+      </View>
     </View>
   );
 
@@ -169,6 +265,10 @@ const styles = StyleSheet.create({
   centerText: {
     textAlign: 'center',
   },
+  banner: {
+    width: '100%',
+    aspectRatio: 3,
+  },
   header: {
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
@@ -181,9 +281,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.three,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 88,
+    height: 88,
   },
   avatarInitial: {
     fontSize: 32,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    marginBottom: Spacing.three,
   },
   nameRow: {
     flexDirection: 'row',
@@ -207,6 +318,12 @@ const styles = StyleSheet.create({
   },
   actions: {
     flex: 1,
+  },
+  linksList: {
+    marginTop: Spacing.three,
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    gap: Spacing.one,
   },
   moreButton: {
     width: 44,

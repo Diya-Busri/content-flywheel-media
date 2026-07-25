@@ -16,6 +16,7 @@ import {
   usersById,
 } from "@/lib/mock-data";
 import { cn, formatCount } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 
 export default function DiscoverPage() {
   const [query, setQuery] = useState("");
@@ -49,7 +50,7 @@ export default function DiscoverPage() {
             onChange={(e) => setQuery(e.target.value)}
             type="search"
             placeholder="Search creators, topics, tags..."
-            aria-label="Search Feed Forward"
+            aria-label="Search Zolop"
             className="w-full rounded-full border border-border bg-surface pl-11 pr-4 py-3 text-sm placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
         </div>
@@ -164,7 +165,7 @@ export default function DiscoverPage() {
                 const author = usersById[post.authorId];
                 return (
                   <Link key={post.id} href={`/profile/${author.username}`} className="block">
-                    <div className={cn("aspect-square rounded-md bg-gradient-to-br", post.gradient)} />
+                    <div className={cn("aspect-square rounded-md", getSeededMediaClass(post.id), post.gradient)} />
                     <p className="text-xs text-fg-muted mt-1.5 truncate">{post.location}</p>
                   </Link>
                 );

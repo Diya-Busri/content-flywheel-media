@@ -6,6 +6,7 @@ import { mediaAssets } from "@/lib/media";
 import { didUserWin, formatCountdown, getEffectiveStatus } from "@/lib/interactive-engine";
 import { useInteractive } from "@/lib/interactive-context";
 import { cn } from "@/lib/utils";
+import { getSeededMediaClass } from "@/lib/media-treatment";
 import type { InteractivePost } from "@/lib/types";
 import { InteractiveBadge } from "./InteractiveBadge";
 
@@ -27,7 +28,7 @@ export function PendingResultCard({ post }: { post: InteractivePost }) {
         {asset ? (
           <Image src={asset.poster} alt="" fill sizes="64px" className="object-cover" />
         ) : (
-          <div className={cn("h-full w-full bg-gradient-to-br", post.gradient)} />
+          <div className={cn("h-full w-full", getSeededMediaClass(post.id), post.gradient)} />
         )}
       </div>
       <div className="min-w-0 flex-1">

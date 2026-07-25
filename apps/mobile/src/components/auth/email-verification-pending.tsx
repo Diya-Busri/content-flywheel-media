@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -143,6 +144,29 @@ export function EmailVerificationPending({ email, password, sentAt, onChangeEmai
             <Pressable onPress={onChangeEmail} style={styles.secondaryRow} accessibilityRole="button">
               <ThemedText type="default" themeColor="textSecondary">
                 Change email address
+              </ThemedText>
+            </Pressable>
+
+            {/* F10 — shown identically for every sign-up (new or an
+                already-registered email), so this never becomes an
+                account-enumeration signal. Gives a duplicate-email
+                sign-up, which otherwise waits forever for an email that
+                Supabase never sends, a real way out. */}
+            <Pressable
+              onPress={() => router.replace('/(auth)/log-in')}
+              style={styles.secondaryRow}
+              accessibilityRole="button">
+              <ThemedText type="default" themeColor="textSecondary">
+                Already have an account? <ThemedText type="default" style={{ color: theme.accent }}>Log in</ThemedText>
+              </ThemedText>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/(auth)/forgot-password')}
+              style={styles.secondaryRow}
+              accessibilityRole="button">
+              <ThemedText type="default" themeColor="textSecondary">
+                Forgot your password?
               </ThemedText>
             </Pressable>
           </View>

@@ -87,7 +87,7 @@ export default function AiGuidanceScreen() {
                     {c.description}
                   </ThemedText>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
+                <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
               </Pressable>
             ))}
           </ScrollView>

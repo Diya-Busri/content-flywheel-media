@@ -12,7 +12,7 @@ import {
 import { defaultFeedStudioSettings } from "./mock-data";
 import type { FeedStudioSettings } from "./types";
 
-const STORAGE_KEY = "feed-forward:feed-studio-settings";
+const STORAGE_KEY = "zolop:feed-studio-settings";
 
 interface FeedStudioContextValue {
   settings: FeedStudioSettings;

@@ -6,11 +6,16 @@ import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChipSelect, type ChipOption } from '@/components/form/chip-select';
+import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
+import { useNetworkStatus } from '@/hooks/use-network-status';
+import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { useTheme } from '@/hooks/use-theme';
 import { useFeed } from '@/lib/feed-context';
 import { useGoals } from '@/lib/goal-context';
@@ -56,6 +61,10 @@ export default function CreateProgressUpdateScreen() {
     [activeGoals, selectedGoalSlug]
   );
 
+  const { isOnline } = useNetworkStatus();
+  const { isShowingSuccess, showSuccess } = usePublishSuccess();
+  useConfirmDiscard(body.trim().length > 0);
+
   function handleSelectGoal(slug: string) {
     setSelectedGoalSlug(slug);
     setIsMarkingStageChange(false);
@@ -69,6 +78,10 @@ export default function CreateProgressUpdateScreen() {
 
   async function handlePost() {
     if (body.trim().length === 0 || isSubmitting) return;
+    if (!isOnline) {
+      setError("You're offline. Connect to the internet to publish.");
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     const result = await createProgressUpdate({
@@ -84,6 +97,9 @@ export default function CreateProgressUpdateScreen() {
     setBody('');
     setIsMarkingStageChange(false);
     setStageTo(null);
+    // F3: brief in-screen confirmation before navigating away — see
+    // usePublishSuccess's own comment.
+    await showSuccess();
     // Targeted refresh, not a blanket refetch-on-focus: the tab navigator
     // keeps Home mounted while Create is active, so nothing else would
     // ever notice this new item exists. Awaited before navigating so Home
@@ -92,6 +108,16 @@ export default function CreateProgressUpdateScreen() {
     await refresh();
     setIsSubmitting(false);
     router.replace('/(tabs)');
+  }
+
+  if (isShowingSuccess) {
+    return (
+      <ThemedView style={styles.flex}>
+        <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
+          <PublishSuccessNotice message="Posted!" />
+        </SafeAreaView>
+      </ThemedView>
+    );
   }
 
   return (
@@ -128,7 +154,12 @@ export default function CreateProgressUpdateScreen() {
           {selectedGoal ? (
             <View style={styles.stageToggleRow}>
               <ThemedText type="default">Mark a stage change</ThemedText>
-              <Switch value={isMarkingStageChange} onValueChange={handleToggleStageChange} />
+              <Switch
+                value={isMarkingStageChange}
+                onValueChange={handleToggleStageChange}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: isMarkingStageChange }}
+              />
             </View>
           ) : null}
 
@@ -161,11 +192,14 @@ export default function CreateProgressUpdateScreen() {
             </ThemedText>
           </View>
 
+          {!isOnline ? <OfflineNotice /> : null}
+
           <PrimaryButton
             label="Post"
+            loadingLabel="Posting"
             onPress={handlePost}
             isLoading={isSubmitting}
-            disabled={body.trim().length === 0}
+            disabled={body.trim().length === 0 || !isOnline}
           />
         </ScrollView>
       </SafeAreaView>

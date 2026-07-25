@@ -60,15 +60,22 @@ function LinkRow({ url }: { url: string }) {
 export function RecommendationCard({
   recommendation,
   isActive,
+  onDeleted,
 }: {
   recommendation: FeedRecommendation;
   isActive: boolean;
+  onDeleted?: () => void;
 }) {
   const { toggleBookmark } = useFeed();
 
   return (
     <View style={styles.card}>
-      <FeedItemHeader author={recommendation.author} itemId={recommendation.id} createdAt={recommendation.created_at} />
+      <FeedItemHeader
+        author={recommendation.author}
+        itemId={recommendation.id}
+        createdAt={recommendation.created_at}
+        onDeleted={onDeleted}
+      />
       <RecommendationBadge />
       <ThemedText type="smallBold" style={styles.title}>
         {recommendation.title}

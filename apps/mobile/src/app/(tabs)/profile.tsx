@@ -1,15 +1,24 @@
+import { isFeatureEnabled, supportsBrandLogo } from '@feedforward/shared';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
+import { AccountModeBadge } from '@/components/profile/account-mode-badge';
+import { FollowCounts } from '@/components/profile/follow-counts';
 import { ProfileContentList } from '@/components/profile/profile-content-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
+import { useFollowCounts } from '@/lib/use-follow-counts';
+import { getProfileMediaUrl } from '@/lib/use-profile-media';
+import { openProfileLink, useProfileLinks } from '@/lib/use-profile-links';
+
+const AVATAR_UI_ENABLED = isFeatureEnabled('profile_customisation_v1');
 
 /**
  * ProfileContentList's own FlashList is this screen's only scrolling
@@ -21,11 +30,23 @@ import { useAuth } from '@/lib/auth-context';
 export default function ProfileScreen() {
   const theme = useTheme();
   const { profile } = useAuth();
+  const { links } = useProfileLinks();
+  const { followerCount, followingCount, isLoading: isFollowCountsLoading } = useFollowCounts(profile?.id ?? null);
 
   if (!profile) {
     // Guarded by RootNavigator: this tab only mounts once a profile exists.
     return null;
   }
+
+  const avatarUrl = AVATAR_UI_ENABLED ? getProfileMediaUrl(profile.avatar_path) : null;
+  const bannerUrl = AVATAR_UI_ENABLED ? getProfileMediaUrl(profile.banner_path) : null;
+  // Gated only by account_mode (Task 8.3), independent of
+  // profile_customisation_v1 — see edit-profile.tsx's own note. Renders
+  // nothing when the mode is 'personal', even if brand_logo_path happens
+  // to hold a value from a prior creator/business period (Task 8.2: mode
+  // switching never clears it, only hides it).
+  const logoEligible = supportsBrandLogo(profile.account_mode);
+  const logoUrl = logoEligible ? getProfileMediaUrl(profile.brand_logo_path) : null;
 
   const header = (
     <View>
@@ -40,10 +61,24 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
+      {/* No fallback artwork when absent — the section simply doesn't
+          render, unlike avatar's icon-circle fallback. */}
+      {bannerUrl ? <Image source={{ uri: bannerUrl }} style={styles.banner} contentFit="cover" /> : null}
+
       <View style={styles.content}>
         <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-          <Ionicons name="person" size={36} color={theme.textSecondary} />
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <Ionicons name="person" size={36} color={theme.textSecondary} />
+          )}
         </View>
+
+        {/* No fallback art when absent or ineligible — same posture as
+            banner (unlike avatar's initial-letter fallback). */}
+        {logoUrl ? (
+          <Image source={{ uri: logoUrl }} style={styles.logo} contentFit="cover" accessibilityLabel="Profile logo" />
+        ) : null}
 
         <View style={styles.nameRow}>
           <ThemedText type="subtitle" style={styles.displayName}>
@@ -56,6 +91,10 @@ export default function ProfileScreen() {
         <ThemedText type="default" themeColor="textSecondary">
           @{profile.username}
         </ThemedText>
+
+        <FollowCounts followerCount={followerCount} followingCount={followingCount} isLoading={isFollowCountsLoading} />
+
+        <AccountModeBadge mode={profile.account_mode} />
 
         {profile.bio ? (
           <ThemedText type="default" style={styles.bio}>
@@ -70,6 +109,24 @@ export default function ProfileScreen() {
             onPress={() => router.push('/edit-profile')}
           />
         </View>
+
+        {AVATAR_UI_ENABLED && links.length > 0 ? (
+          <View style={styles.linksList}>
+            {links.map((link) => (
+              <Pressable
+                key={link.id}
+                // A failed open is silently ignored here — a broken link
+                // isn't worth interrupting the viewer with an alert; the
+                // owner can remove it from edit-profile.
+                onPress={() => openProfileLink(link.url)}
+                accessibilityRole="link">
+                <ThemedText type="default" themeColor="accent">
+                  {link.label || link.url}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.sectionDivider} />
@@ -94,6 +151,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
   },
+  banner: {
+    width: '100%',
+    aspectRatio: 3,
+  },
   content: {
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
@@ -105,6 +166,17 @@ const styles = StyleSheet.create({
     borderRadius: 44,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: Spacing.three,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 88,
+    height: 88,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     marginBottom: Spacing.three,
   },
   nameRow: {
@@ -123,6 +195,11 @@ const styles = StyleSheet.create({
   actions: {
     marginTop: Spacing.four,
     alignSelf: 'stretch',
+  },
+  linksList: {
+    marginTop: Spacing.three,
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   sectionDivider: {
     height: Spacing.four,

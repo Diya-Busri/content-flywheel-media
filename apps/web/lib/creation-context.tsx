@@ -23,7 +23,7 @@ import {
   type TextLayer,
 } from "./creation-types";
 
-const DRAFTS_KEY = "feed-forward:creation-drafts";
+const DRAFTS_KEY = "zolop:creation-drafts";
 const HISTORY_LIMIT = 30;
 
 /**

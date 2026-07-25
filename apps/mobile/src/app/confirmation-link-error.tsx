@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 
 /**
@@ -18,6 +19,7 @@ import { useAuth } from '@/lib/auth-context';
  * again, where the existing "check your email" / resend flow applies.
  */
 export default function ConfirmationLinkErrorScreen() {
+  const theme = useTheme();
   const { confirmationLinkError, acknowledgeConfirmationLinkError } = useAuth();
 
   function handleBackToLogIn() {
@@ -29,7 +31,7 @@ export default function ConfirmationLinkErrorScreen() {
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
         <View style={styles.centerContent}>
-          <Ionicons name="alert-circle-outline" size={40} color="#FF6B6B" />
+          <Ionicons name="alert-circle-outline" size={40} color={theme.error} />
           <ThemedText type="subtitle" style={styles.title}>
             Link expired
           </ThemedText>

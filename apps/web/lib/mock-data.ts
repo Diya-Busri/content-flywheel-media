@@ -220,7 +220,7 @@ export const users: User[] = [
     displayName: "You",
     avatarColor: "from-lime-300 to-lime-500",
     avatarInitial: "Y",
-    bio: "Prototype account for Feed Forward.",
+    bio: "Figuring out what to post first. Mostly here to see what everyone else is up to.",
     followers: 128,
     following: 64,
     posts: 12,
@@ -789,15 +789,25 @@ export const interests: Interest[] = [
   { id: "i-education", label: "Learning", emoji: "📚" },
 ];
 
+// Notification timestamps are generated relative to load time rather than
+// pinned to a fixed calendar date, so relative-time display (timeAgo in
+// lib/utils.ts) stays spread across minutes/hours/days instead of every
+// seed date eventually drifting into the same "Nw ago" bucket as real time
+// passes.
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const relativeTimestamp = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
+
 export const notifications: AppNotification[] = [
-  { id: "n1", type: "follow", actorIds: ["u-sam"], message: "started following you", createdAt: "2026-07-17T08:00:00Z", read: false },
-  { id: "n2", type: "like", actorIds: ["u-priya", "u-maya"], postId: "p4", message: "and 1 other liked your post", createdAt: "2026-07-17T07:40:00Z", read: false },
-  { id: "n3", type: "comment", actorIds: ["u-jordan"], postId: "p4", message: "commented: \"needed this today\"", createdAt: "2026-07-17T07:10:00Z", read: false },
-  { id: "n4", type: "mention", actorIds: ["u-nina"], postId: "p2", message: "mentioned you in a comment", createdAt: "2026-07-16T22:30:00Z", read: true },
-  { id: "n5", type: "community", actorIds: ["u-theo", "u-devon"], message: "and 12 others are active in Weekend Makers", createdAt: "2026-07-16T19:00:00Z", read: true },
-  { id: "n6", type: "like", actorIds: ["u-lena"], postId: "p11", message: "liked your post", createdAt: "2026-07-16T15:20:00Z", read: true },
-  { id: "n7", type: "follow", actorIds: ["u-ari"], message: "started following you", createdAt: "2026-07-15T12:00:00Z", read: true },
-  { id: "n8", type: "comment", actorIds: ["u-sam", "u-nina"], postId: "p11", message: "and 4 others commented on your post", createdAt: "2026-07-15T09:45:00Z", read: true },
+  { id: "n1", type: "follow", actorIds: ["u-sam"], message: "started following you", createdAt: relativeTimestamp(6 * MINUTE), read: false },
+  { id: "n2", type: "like", actorIds: ["u-priya", "u-maya"], postId: "p4", message: "and 1 other liked your post", createdAt: relativeTimestamp(42 * MINUTE), read: false },
+  { id: "n3", type: "comment", actorIds: ["u-jordan"], postId: "p4", message: "commented: \"needed this today\"", createdAt: relativeTimestamp(2 * HOUR), read: false },
+  { id: "n4", type: "mention", actorIds: ["u-nina"], postId: "p2", message: "mentioned you in a comment", createdAt: relativeTimestamp(5 * HOUR), read: true },
+  { id: "n5", type: "community", actorIds: ["u-theo", "u-devon"], message: "and 12 others are active in Weekend Makers", createdAt: relativeTimestamp(9 * HOUR), read: true },
+  { id: "n6", type: "like", actorIds: ["u-lena"], postId: "p11", message: "liked your post", createdAt: relativeTimestamp(1 * DAY + 4 * HOUR), read: true },
+  { id: "n7", type: "follow", actorIds: ["u-ari"], message: "started following you", createdAt: relativeTimestamp(2 * DAY + 6 * HOUR), read: true },
+  { id: "n8", type: "comment", actorIds: ["u-sam", "u-nina"], postId: "p11", message: "and 4 others commented on your post", createdAt: relativeTimestamp(3 * DAY), read: true },
 ];
 
 export const conversations: Conversation[] = [

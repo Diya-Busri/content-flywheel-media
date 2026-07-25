@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --color-bg: #08090a;
-  --color-bg-elevated: #0e0f11;
-  --color-surface: #141518;
-  --color-surface-2: #1b1c20;
-  --color-surface-hover: #202226;
-  --color-border: #26272c;
-  --color-border-strong: #34353b;
-  --color-fg: #f5f6f7;
-  --color-fg-muted: #a3a5ac;
-  --color-fg-subtle: #6c6e76;
-  --color-accent: #cdfa3f;
-  --color-accent-hover: #ddff6a;
-  --color-accent-foreground: #0a0b02;
+  --color-bg: #0b0d18;
+  --color-bg-elevated: #10121f;
+  --color-surface: #141726;
+  --color-surface-2: #1c2036;
+  --color-surface-hover: #232848;
+  --color-border: #262b45;
+  --color-border-strong: #343a5c;
+  --color-fg: #ffffff;
+  --color-fg-muted: #a3a8c2;
+  --color-fg-subtle: #6c7092;
+  --color-accent: #7c3aed;
+  --color-accent-hover: #9061f5;
+  --color-accent-foreground: #ffffff;
+  --color-success: #10b981;
   --color-danger: #ff6b6b;
   --color-warning: #ffbf5c;
-  --color-info: #6fb3ff;
+  --color-info: #3b82f6;
+
+  --color-brand-purple: #7c3aed;
+  --color-brand-blue: #3b82f6;
+  --color-brand-cyan: #22d3ee;
+  --color-brand-green: #10b981;
+  --gradient-brand: linear-gradient(90deg, #7c3aed, #3b82f6, #22d3ee);
 
   --radius-sm: 0.5rem;
   --radius-md: 0.875rem;
@@ -39,9 +46,15 @@
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
   --color-accent-foreground: var(--color-accent-foreground);
+  --color-success: var(--color-success);
   --color-danger: var(--color-danger);
   --color-warning: var(--color-warning);
   --color-info: var(--color-info);
+
+  --color-brand-purple: var(--color-brand-purple);
+  --color-brand-blue: var(--color-brand-blue);
+  --color-brand-cyan: var(--color-brand-cyan);
+  --color-brand-green: var(--color-brand-green);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -123,6 +136,29 @@ body {
 }
 .animate-kenburns {
   animation: kenburns 9s ease-in-out infinite alternate;
+}
+
+/*
+ * Seeded-media treatment — reduces the "every gradient is an identical flat
+ * rectangle" uniformity on placeholder post media (see lib/media-treatment.ts).
+ * Deliberately not a photo/texture library: a static, pre-baked noise pattern
+ * layered on top of whichever bg-gradient-to-* direction utility the element
+ * also carries (composition variety comes from varying that utility, not
+ * from a custom gradient function — see lib/media-treatment.ts for why).
+ * Nothing here reads or writes post content — deleting this block and the
+ * class references in the components that use it fully reverts to the plain
+ * flat gradient. Noise is a single small SVG rasterized once at decode time
+ * and tiled as a background-image (not a live SVG filter), so cost is a
+ * normal repeating background paint regardless of how large the container
+ * is — safe for the full-viewport immersive feed.
+ */
+.seeded-media {
+  background-image:
+    url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMjgnIGhlaWdodD0nMTI4Jz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nMC44NScgbnVtT2N0YXZlcz0nMicgc3RpdGNoVGlsZXM9J3N0aXRjaCcvPjxmZUNvbG9yTWF0cml4IHR5cGU9J21hdHJpeCcgdmFsdWVzPScwIDAgMCAwIDEgIDAgMCAwIDAgMSAgMCAwIDAgMCAxICAwIDAgMCAwLjQgMCcvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPScxMDAlMjUnIGhlaWdodD0nMTAwJTI1JyBmaWx0ZXI9J3VybCglMjNuKScvPjwvc3ZnPg=="),
+    linear-gradient(var(--tw-gradient-stops));
+  background-repeat: repeat, no-repeat;
+  background-size: 128px 128px, cover;
+  background-blend-mode: overlay;
 }
 
 @media (prefers-reduced-motion: reduce) {

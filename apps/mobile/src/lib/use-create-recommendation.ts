@@ -26,6 +26,21 @@ export type PickedRecommendationImage = {
 };
 
 /**
+ * F3 (Year 1.5 frontend audit) — discriminated result, mirroring use-
+ * create-post.ts's own PickImageResult (kept as an independent type
+ * rather than a shared import, to keep this a small, low-risk, per-file
+ * change rather than a cross-file consolidation). Before F3 this
+ * returned `PickedRecommendationImage | null`, so a denied permission or
+ * a genuine picker error was indistinguishable from a plain cancel, and
+ * neither was ever surfaced to the user.
+ */
+export type PickRecommendationImageResult =
+  | { status: 'selected'; image: PickedRecommendationImage }
+  | { status: 'canceled' }
+  | { status: 'permission_denied'; canAskAgain: boolean }
+  | { status: 'error'; error: string };
+
+/**
  * Wraps expo-image-picker's camera-roll flow — the first place in this app
  * that actually picks and uploads user media (Progress Update deferred
  * media entirely; edit-profile.tsx's avatar upload is still a "coming
@@ -34,25 +49,34 @@ export type PickedRecommendationImage = {
  * quickly if permission was already granted, so there's no need to track
  * that state here too.
  */
-export async function pickRecommendationImage(): Promise<PickedRecommendationImage | null> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return null;
+export async function pickRecommendationImage(): Promise<PickRecommendationImageResult> {
+  try {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      return { status: 'permission_denied', canAskAgain: permission.canAskAgain };
+    }
 
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    quality: 0.8,
-    allowsEditing: false,
-  });
-  if (result.canceled || result.assets.length === 0) return null;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsEditing: false,
+    });
+    if (result.canceled || result.assets.length === 0) return { status: 'canceled' };
 
-  const asset = result.assets[0];
-  const extensionMatch = /\.([a-zA-Z0-9]+)$/.exec(asset.uri);
-  return {
-    uri: asset.uri,
-    width: asset.width,
-    height: asset.height,
-    extension: extensionMatch?.[1]?.toLowerCase() ?? 'jpg',
-  };
+    const asset = result.assets[0];
+    const extensionMatch = /\.([a-zA-Z0-9]+)$/.exec(asset.uri);
+    return {
+      status: 'selected',
+      image: {
+        uri: asset.uri,
+        width: asset.width,
+        height: asset.height,
+        extension: extensionMatch?.[1]?.toLowerCase() ?? 'jpg',
+      },
+    };
+  } catch (error) {
+    return { status: 'error', error: friendlyError(error, "Couldn't open your photos.") };
+  }
 }
 
 export type CreateRecommendationParams = {

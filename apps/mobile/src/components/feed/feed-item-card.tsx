@@ -5,6 +5,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 import { FeedCard } from './feed-card';
 import { ListingCard } from './listing-card';
+import { OfferCard } from './offer-card';
+import { PollCard } from './poll-card';
 import { ProgressUpdateCard } from './progress-update-card';
 import { RecommendationCard } from './recommendation-card';
 
@@ -25,27 +27,41 @@ import { RecommendationCard } from './recommendation-card';
  * padding is the only inset — an outer margin on this wrapper would make
  * media overflow it.
  */
-export function FeedItemCard({ item, isActive }: { item: FeedItem; isActive: boolean }) {
+export function FeedItemCard({
+  item,
+  isActive,
+  onDeleted,
+}: {
+  item: FeedItem;
+  isActive: boolean;
+  /** F9.5 — forwarded to this item's own FeedItemHeader, called after a
+   * successful delete so the list rendering this card can refresh. */
+  onDeleted?: () => void;
+}) {
   const theme = useTheme();
   return (
     <View style={[styles.item, { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border }]}>
-      {renderCard(item, isActive)}
+      {renderCard(item, isActive, onDeleted)}
     </View>
   );
 }
 
-function renderCard(item: FeedItem, isActive: boolean) {
+function renderCard(item: FeedItem, isActive: boolean, onDeleted?: () => void) {
   switch (item.kind) {
     case 'post':
-      return <FeedCard post={item.post} isActive={isActive} />;
+      return <FeedCard post={item.post} isActive={isActive} onDeleted={onDeleted} />;
     case 'progress_update':
-      return <ProgressUpdateCard progressUpdate={item.progress_update} isActive={isActive} />;
+      return <ProgressUpdateCard progressUpdate={item.progress_update} isActive={isActive} onDeleted={onDeleted} />;
     case 'recommendation':
-      return <RecommendationCard recommendation={item.recommendation} isActive={isActive} />;
+      return <RecommendationCard recommendation={item.recommendation} isActive={isActive} onDeleted={onDeleted} />;
     case 'opportunity':
-      return <ListingCard kind="opportunity" listing={item.opportunity} />;
+      return <ListingCard kind="opportunity" listing={item.opportunity} onDeleted={onDeleted} />;
     case 'help_request':
-      return <ListingCard kind="help_request" listing={item.help_request} />;
+      return <ListingCard kind="help_request" listing={item.help_request} onDeleted={onDeleted} />;
+    case 'poll':
+      return <PollCard poll={item.poll} onDeleted={onDeleted} />;
+    case 'offer':
+      return <OfferCard offer={item.offer} onDeleted={onDeleted} />;
   }
 }
 

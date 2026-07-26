@@ -51,11 +51,17 @@ const styles = StyleSheet.create({
     fontSize: 48,
     fontWeight: 600,
     lineHeight: 52,
+    // Slice 1A — heading tracking. Large display/heading text reads as
+    // untuned "system default" at 0 tracking; a small negative letterSpacing
+    // (≈ -0.025em) is the prototype's signature heading craft. Headings only;
+    // body/small text keep default tracking.
+    letterSpacing: -1.2,
   },
   subtitle: {
     fontSize: 32,
     lineHeight: 44,
     fontWeight: 600,
+    letterSpacing: -0.7,
   },
   // Visual Polish Phase 1 (A1) — the mid-tier heading that was missing from
   // the ramp (subtitle 32 → default 16, nothing between). Content titles
@@ -67,6 +73,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     fontWeight: 700,
+    letterSpacing: -0.4,
   },
   link: {
     lineHeight: 30,

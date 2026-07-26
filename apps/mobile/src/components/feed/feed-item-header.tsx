@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { InitialAvatar } from '@/components/initial-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
@@ -69,7 +70,6 @@ export function FeedItemHeader({
   const { isOnline } = useNetworkStatus();
   const [isDeleting, setIsDeleting] = useState(false);
   const authorName = author.display_name ?? author.username;
-  const initial = authorName.charAt(0).toUpperCase();
   const isSelf = session?.user.id === author.id;
 
   async function handleBlock() {
@@ -137,9 +137,7 @@ export function FeedItemHeader({
         accessibilityRole="button"
         accessibilityLabel={`View ${authorName}'s profile`}
         style={styles.headerMain}>
-        <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">{initial}</ThemedText>
-        </View>
+        <InitialAvatar name={authorName} />
         <View style={styles.headerText}>
           <ThemedText type="smallBold">{authorName}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -173,13 +171,6 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   headerText: {
     marginLeft: Spacing.two,

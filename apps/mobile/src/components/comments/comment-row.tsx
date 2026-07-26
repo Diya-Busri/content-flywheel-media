@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { formatRelativeTime } from '@/components/feed/feed-item-header';
+import { InitialAvatar } from '@/components/initial-avatar';
 import { ThemedText } from '@/components/themed-text';
 import type { ActionResult } from '@/lib/auth-context';
 import { Spacing } from '@/constants/theme';
@@ -45,7 +46,6 @@ export function CommentRow({
   const { session } = useAuth();
   const { isOnline } = useNetworkStatus();
   const authorName = comment.author.display_name ?? comment.author.username;
-  const initial = authorName.charAt(0).toUpperCase();
   const isSelf = session?.user.id === comment.author.id;
   const [isToggling, setIsToggling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -107,9 +107,7 @@ export function CommentRow({
         onPress={() => router.push(`/profile/${comment.author.username}`)}
         accessibilityRole="button"
         accessibilityLabel={`View ${authorName}'s profile`}>
-        <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">{initial}</ThemedText>
-        </View>
+        <InitialAvatar name={authorName} size={36} />
       </Pressable>
       <View style={styles.body}>
         <View style={styles.nameRow}>
@@ -169,13 +167,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {
     flex: 1,

@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
+import { InitialAvatar } from '@/components/initial-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -66,12 +67,9 @@ export default function BlockedAccountsScreen() {
             contentContainerStyle={styles.list}
             renderItem={({ item }) => {
               const name = item.display_name ?? item.username;
-              const initial = name.charAt(0).toUpperCase();
               return (
                 <View style={styles.row}>
-                  <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-                    <ThemedText type="smallBold">{initial}</ThemedText>
-                  </View>
+                  <InitialAvatar name={name} />
                   <View style={styles.text}>
                     <ThemedText type="smallBold">{name}</ThemedText>
                     <ThemedText type="small" themeColor="textSecondary">
@@ -126,13 +124,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text: {
     flex: 1,

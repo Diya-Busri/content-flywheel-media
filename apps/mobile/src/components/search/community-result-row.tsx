@@ -3,6 +3,7 @@ import type { CommunitySearchResult } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { InitialAvatar } from '@/components/initial-avatar';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -15,16 +16,13 @@ import { useTheme } from '@/hooks/use-theme';
  */
 export function CommunityResultRow({ community }: { community: CommunitySearchResult }) {
   const theme = useTheme();
-  const initial = community.name.charAt(0).toUpperCase();
 
   return (
     <Surface
       onPress={() => router.push({ pathname: '/community/[id]', params: { id: community.id } })}
       accessibilityLabel={`View ${community.name}`}
       style={styles.row}>
-      <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="smallBold">{initial}</ThemedText>
-      </View>
+      <InitialAvatar name={community.name} />
       <View style={styles.text}>
         <View style={styles.nameRow}>
           <ThemedText type="smallBold">{community.name}</ThemedText>
@@ -47,13 +45,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     marginHorizontal: Spacing.four,
     marginBottom: Spacing.two,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text: {
     flex: 1,

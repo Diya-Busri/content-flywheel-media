@@ -3,6 +3,7 @@ import type { Profile } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { InitialAvatar } from '@/components/initial-avatar';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -15,16 +16,13 @@ import { useTheme } from '@/hooks/use-theme';
 export function PersonResultRow({ profile }: { profile: Profile }) {
   const theme = useTheme();
   const name = profile.display_name ?? profile.username;
-  const initial = name.charAt(0).toUpperCase();
 
   return (
     <Surface
       onPress={() => router.push(`/profile/${profile.username}`)}
       accessibilityLabel={`View ${name}'s profile`}
       style={styles.row}>
-      <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="smallBold">{initial}</ThemedText>
-      </View>
+      <InitialAvatar name={name} />
       <View style={styles.text}>
         <View style={styles.nameRow}>
           <ThemedText type="smallBold">{name}</ThemedText>
@@ -47,13 +45,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     marginHorizontal: Spacing.four,
     marginBottom: Spacing.two,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   text: {
     flex: 1,

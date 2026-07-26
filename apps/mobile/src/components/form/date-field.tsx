@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -79,7 +79,7 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
         accessibilityLabel={`${label}: ${selectedDate ? selectedDate.toLocaleDateString() : 'Select date of birth'}${error ? `. ${error}` : ''}`}
         style={[
           styles.field,
-          { backgroundColor: theme.backgroundElement, borderColor: error ? '#FF6B6B' : theme.border },
+          { backgroundColor: theme.backgroundElement, borderColor: error ? theme.error : theme.border },
         ]}>
         <ThemedText type="default" themeColor={selectedDate ? 'text' : 'textSecondary'}>
           {selectedDate ? selectedDate.toLocaleDateString() : 'Select date of birth'}
@@ -87,7 +87,7 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
         <Ionicons name="calendar-outline" size={18} color={theme.textSecondary} />
       </Pressable>
       {error ? (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
           {error}
         </ThemedText>
       ) : null}
@@ -151,13 +151,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 4,
   },
   error: {
     marginTop: Spacing.one,
-    color: '#FF6B6B',
   },
   backdrop: {
     flex: 1,

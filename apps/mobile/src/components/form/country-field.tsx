@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type CountryFieldProps = {
@@ -49,7 +49,7 @@ export function CountryField({ label, value, onChange, error }: CountryFieldProp
         accessibilityLabel={`${label}: ${selected ? selected.name : 'Select country'}${error ? `. ${error}` : ''}`}
         style={[
           styles.field,
-          { backgroundColor: theme.backgroundElement, borderColor: error ? '#FF6B6B' : theme.border },
+          { backgroundColor: theme.backgroundElement, borderColor: error ? theme.error : theme.border },
         ]}>
         {selected ? (
           <ThemedText type="default">
@@ -63,7 +63,7 @@ export function CountryField({ label, value, onChange, error }: CountryFieldProp
         <Ionicons name="chevron-down" size={18} color={theme.textSecondary} />
       </Pressable>
       {error ? (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
           {error}
         </ThemedText>
       ) : null}
@@ -147,13 +147,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 4,
   },
   error: {
     marginTop: Spacing.one,
-    color: '#FF6B6B',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -170,7 +169,7 @@ const styles = StyleSheet.create({
     margin: Spacing.four,
     marginBottom: Spacing.two,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 4,
     fontSize: 16,

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -44,8 +44,8 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
         style={{
           width: '100%',
           boxSizing: 'border-box',
-          border: `1px solid ${error ? '#FF6B6B' : theme.border}`,
-          borderRadius: 12,
+          border: `1px solid ${error ? theme.error : theme.border}`,
+          borderRadius: Radius.md,
           padding: `${Spacing.two + 4}px ${Spacing.three}px`,
           fontSize: 16,
           fontFamily: 'inherit',
@@ -55,7 +55,7 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
         }}
       />
       {error ? (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
           {error}
         </ThemedText>
       ) : null}
@@ -72,6 +72,5 @@ const styles = StyleSheet.create({
   },
   error: {
     marginTop: Spacing.one,
-    color: '#FF6B6B',
   },
 });

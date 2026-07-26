@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { FeedProgressUpdate } from '@feedforward/shared';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
-import { useFeed } from '@/lib/feed-context';
+import { useLikeBookmark } from '@/lib/use-like-bookmark';
 
 import { BookmarkCommentRow } from './bookmark-comment-row';
 import { FeedItemHeader } from './feed-item-header';
@@ -42,9 +44,16 @@ function ProgressBadge({ update }: { update: FeedProgressUpdate }) {
 }
 
 /**
- * Presentational only, mirroring FeedCard — every mutation delegates to
- * useFeed(). No like, no share: bookmark + comment only, same posture as
- * every other non-Post kind.
+ * Presentational, bookmark + comment only (no like/share).
+ *
+ * T3 — Save is self-contained here (local optimistic state + direct
+ * useLikeBookmark() calls), NOT useFeed().toggleBookmark. progress_update
+ * is in Home's items list so the shared toggleBookmark worked on Home,
+ * but progress updates also render off-Home (profile/search) where they
+ * aren't in that list, so Save silently no-opped there. The self-
+ * contained pattern (same as ListingCard/OfferCard) makes Save function
+ * on every surface. Local state is resynced when a recycled FlashList
+ * cell swaps in a different item (id change).
  */
 export function ProgressUpdateCard({
   progressUpdate,
@@ -55,7 +64,30 @@ export function ProgressUpdateCard({
   isActive: boolean;
   onDeleted?: () => void;
 }) {
-  const { toggleBookmark } = useFeed();
+  const { bookmarkFeedItem, unbookmarkFeedItem } = useLikeBookmark();
+  const { isOnline } = useNetworkStatus();
+  const [bookmarked, setBookmarked] = useState(progressUpdate.bookmarked);
+  const [syncedId, setSyncedId] = useState(progressUpdate.id);
+  if (syncedId !== progressUpdate.id) {
+    setSyncedId(progressUpdate.id);
+    setBookmarked(progressUpdate.bookmarked);
+  }
+
+  async function handleToggleBookmark() {
+    if (!isOnline) {
+      Alert.alert("You're offline", 'Connect to the internet to save this.');
+      return;
+    }
+    const wasBookmarked = bookmarked;
+    setBookmarked(!wasBookmarked);
+    const result = wasBookmarked
+      ? await unbookmarkFeedItem(progressUpdate.id)
+      : await bookmarkFeedItem(progressUpdate.id);
+    if (!result.ok) {
+      setBookmarked(wasBookmarked);
+      Alert.alert('Could not update save', result.error);
+    }
+  }
 
   return (
     <View style={styles.card}>
@@ -72,9 +104,9 @@ export function ProgressUpdateCard({
       </ThemedText>
       <ProgressUpdateMedia media={progressUpdate.media} isActive={isActive} />
       <BookmarkCommentRow
-        bookmarked={progressUpdate.bookmarked}
+        bookmarked={bookmarked}
         commentCount={progressUpdate.comment_count}
-        onToggleBookmark={() => toggleBookmark(progressUpdate.id)}
+        onToggleBookmark={handleToggleBookmark}
         onPressComments={() => router.push(`/comments/${progressUpdate.id}`)}
       />
     </View>

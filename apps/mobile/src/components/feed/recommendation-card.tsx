@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { FeedRecommendation } from '@feedforward/shared';
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
-import { useFeed } from '@/lib/feed-context';
+import { useLikeBookmark } from '@/lib/use-like-bookmark';
 
 import { BookmarkCommentRow } from './bookmark-comment-row';
 import { FeedItemHeader } from './feed-item-header';
@@ -53,9 +55,16 @@ function LinkRow({ url }: { url: string }) {
 }
 
 /**
- * Presentational only, mirroring ProgressUpdateCard — every mutation
- * delegates to useFeed(). No like, no share: bookmark + comment-count
- * only, same posture as every other non-Post kind.
+ * Presentational, bookmark + comment-count only (no like/share).
+ *
+ * T3 — Save is self-contained here (local optimistic state + direct
+ * useLikeBookmark() calls), the same pattern ListingCard/OfferCard use,
+ * NOT useFeed().toggleBookmark. Recommendations are never in Home's
+ * items list (HOME_FEED_KINDS = post/progress_update), so the shared
+ * toggleBookmark's item lookup always failed and Save silently no-opped
+ * everywhere this card appears (Discover/profile/search). Local state is
+ * resynced when a recycled FlashList cell swaps in a different item (id
+ * change) so Save never acts on a stale cell's state.
  */
 export function RecommendationCard({
   recommendation,
@@ -66,7 +75,30 @@ export function RecommendationCard({
   isActive: boolean;
   onDeleted?: () => void;
 }) {
-  const { toggleBookmark } = useFeed();
+  const { bookmarkFeedItem, unbookmarkFeedItem } = useLikeBookmark();
+  const { isOnline } = useNetworkStatus();
+  const [bookmarked, setBookmarked] = useState(recommendation.bookmarked);
+  const [syncedId, setSyncedId] = useState(recommendation.id);
+  if (syncedId !== recommendation.id) {
+    setSyncedId(recommendation.id);
+    setBookmarked(recommendation.bookmarked);
+  }
+
+  async function handleToggleBookmark() {
+    if (!isOnline) {
+      Alert.alert("You're offline", 'Connect to the internet to save this.');
+      return;
+    }
+    const wasBookmarked = bookmarked;
+    setBookmarked(!wasBookmarked);
+    const result = wasBookmarked
+      ? await unbookmarkFeedItem(recommendation.id)
+      : await bookmarkFeedItem(recommendation.id);
+    if (!result.ok) {
+      setBookmarked(wasBookmarked);
+      Alert.alert('Could not update save', result.error);
+    }
+  }
 
   return (
     <View style={styles.card}>
@@ -98,9 +130,9 @@ export function RecommendationCard({
         </View>
       ) : null}
       <BookmarkCommentRow
-        bookmarked={recommendation.bookmarked}
+        bookmarked={bookmarked}
         commentCount={recommendation.comment_count}
-        onToggleBookmark={() => toggleBookmark(recommendation.id)}
+        onToggleBookmark={handleToggleBookmark}
         onPressComments={() => router.push(`/comments/${recommendation.id}`)}
       />
     </View>

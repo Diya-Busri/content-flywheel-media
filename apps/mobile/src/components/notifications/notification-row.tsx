@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { formatRelativeTime } from '@/components/feed/feed-item-header';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,11 +20,7 @@ export function NotificationRow({ notification }: { notification: Notification }
   const { icon, iconColor, text, onPress } = describe(notification);
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      style={[styles.row, { borderColor: theme.border, backgroundColor: isUnread ? theme.backgroundSelected : theme.background }]}>
+    <Surface onPress={onPress} elevated={isUnread} accessibilityLabel={text} style={styles.row}>
       <View style={[styles.iconCircle, { backgroundColor: theme.backgroundElement }]}>
         <Ionicons name={icon} size={20} color={iconColor ?? theme.accent} />
       </View>
@@ -34,7 +31,7 @@ export function NotificationRow({ notification }: { notification: Notification }
         </ThemedText>
       </View>
       {isUnread ? <View style={[styles.unreadDot, { backgroundColor: theme.accent }]} /> : null}
-    </Pressable>
+    </Surface>
   );
 }
 
@@ -93,9 +90,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
     padding: Spacing.three,
     gap: Spacing.three,
+    marginHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
   },
   iconCircle: {
     width: 40,

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { Profile } from '@feedforward/shared';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,9 +18,8 @@ export function PersonResultRow({ profile }: { profile: Profile }) {
   const initial = name.charAt(0).toUpperCase();
 
   return (
-    <Pressable
+    <Surface
       onPress={() => router.push(`/profile/${profile.username}`)}
-      accessibilityRole="button"
       accessibilityLabel={`View ${name}'s profile`}
       style={styles.row}>
       <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
@@ -34,7 +34,7 @@ export function PersonResultRow({ profile }: { profile: Profile }) {
           @{profile.username}
         </ThemedText>
       </View>
-    </Pressable>
+    </Surface>
   );
 }
 
@@ -42,9 +42,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
     gap: Spacing.three,
+    marginHorizontal: Spacing.four,
+    marginBottom: Spacing.two,
   },
   avatar: {
     width: 40,

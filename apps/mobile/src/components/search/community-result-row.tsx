@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { CommunitySearchResult } from '@feedforward/shared';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,9 +18,8 @@ export function CommunityResultRow({ community }: { community: CommunitySearchRe
   const initial = community.name.charAt(0).toUpperCase();
 
   return (
-    <Pressable
+    <Surface
       onPress={() => router.push({ pathname: '/community/[id]', params: { id: community.id } })}
-      accessibilityRole="button"
       accessibilityLabel={`View ${community.name}`}
       style={styles.row}>
       <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
@@ -34,7 +34,7 @@ export function CommunityResultRow({ community }: { community: CommunitySearchRe
           {community.member_count} member{community.member_count === 1 ? '' : 's'}
         </ThemedText>
       </View>
-    </Pressable>
+    </Surface>
   );
 }
 
@@ -42,9 +42,11 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
     gap: Spacing.three,
+    marginHorizontal: Spacing.four,
+    marginBottom: Spacing.two,
   },
   avatar: {
     width: 40,

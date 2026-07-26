@@ -12,11 +12,18 @@ export const Colors = {
   light: {
     text: '#0B0D18',
     textSecondary: '#5B5D7A',
+    // Surface & List Foundation — third text tier + extra surface/border
+    // tiers, mirroring the prototype's design tokens (apps/web globals.css).
+    textSubtle: '#8A8DA8',
     background: '#FFFFFF',
+    backgroundElevated: '#FFFFFF',
     backgroundElement: '#F3F1FA',
     backgroundSelected: '#E7E3F5',
+    surfaceHover: '#EAE6F7',
     border: '#E1DEF0',
+    borderStrong: '#CFCAE8',
     accent: '#7C3AED',
+    accentHover: '#8B5CF6',
     accentForeground: '#FFFFFF',
     success: '#10B981',
     // Frontend audit F0/F1 (Year 1.5) — the shared error/danger token.
@@ -30,11 +37,16 @@ export const Colors = {
   dark: {
     text: '#FFFFFF',
     textSecondary: '#A3A8C2',
+    textSubtle: '#6C7092',
     background: '#0B0D18',
+    backgroundElevated: '#10121F',
     backgroundElement: '#141726',
     backgroundSelected: '#1C2036',
+    surfaceHover: '#232848',
     border: '#262B45',
+    borderStrong: '#343A5C',
     accent: '#7C3AED',
+    accentHover: '#9061F5',
     accentForeground: '#FFFFFF',
     success: '#10B981',
     error: '#FF6B6B',
@@ -102,6 +114,21 @@ export const Spacing = {
  * keeps the two in sync.
  */
 export const FeedCardInset = Spacing.three;
+
+/**
+ * Surface & List Foundation — the shared radius scale, mirroring the
+ * prototype's tokens (apps/web globals.css: sm .5rem / md .875rem /
+ * lg 1.25rem / xl 1.75rem / full). One source of truth so every surface
+ * (cards, list rows, inputs) rounds consistently instead of using scattered
+ * hardcoded values. The Surface primitive defaults to `lg`.
+ */
+export const Radius = {
+  sm: 8,
+  md: 14,
+  lg: 20,
+  xl: 28,
+  full: 999,
+} as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

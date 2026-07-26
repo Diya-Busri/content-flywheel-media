@@ -170,7 +170,7 @@ export default function PublicProfileScreen() {
       )}
 
       <View style={styles.header}>
-        <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
+        <View style={[styles.avatar, { backgroundColor: theme.backgroundElement, borderColor: theme.borderStrong }]}>
           {avatarUrl ? (
             <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
           ) : (
@@ -297,6 +297,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing.three,
     overflow: 'hidden',
+    // Slice 2B — subtle neutral ring for definition (borderColor set inline
+    // from theme.borderStrong). Border-box, so the avatar stays 88px.
+    borderWidth: 2,
   },
   avatarImage: {
     width: 88,

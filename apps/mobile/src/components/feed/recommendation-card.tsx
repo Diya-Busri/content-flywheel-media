@@ -109,9 +109,7 @@ export function RecommendationCard({
         onDeleted={onDeleted}
       />
       <RecommendationBadge />
-      <ThemedText type="smallBold" style={styles.title}>
-        {recommendation.title}
-      </ThemedText>
+      <ThemedText type="cardTitle">{recommendation.title}</ThemedText>
       <ThemedText type="default" style={styles.reason}>
         {recommendation.reason}
       </ThemedText>
@@ -153,9 +151,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.half,
     borderRadius: 999,
     marginBottom: Spacing.two,
-  },
-  title: {
-    fontSize: 18,
   },
   reason: {
     marginTop: Spacing.one,

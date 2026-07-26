@@ -4,7 +4,7 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?: 'default' | 'title' | 'subtitle' | 'cardTitle' | 'small' | 'smallBold' | 'link' | 'linkPrimary' | 'code';
   themeColor?: ThemeColor;
 };
 
@@ -20,6 +20,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'small' && styles.small,
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
+        type === 'cardTitle' && styles.cardTitle,
         type === 'link' && styles.link,
         type === 'linkPrimary' && [styles.linkPrimary, { color: theme.accent }],
         type === 'code' && styles.code,
@@ -56,6 +57,17 @@ const styles = StyleSheet.create({
     lineHeight: 44,
     fontWeight: 600,
   },
+  // Visual Polish Phase 1 (A1) — the mid-tier heading that was missing from
+  // the ramp (subtitle 32 → default 16, nothing between). Content titles
+  // (Recommendation/Opportunity/Help Request/Offer) previously reached for
+  // an ad-hoc inline fontSize: 18 on smallBold; this formalises that as a
+  // slightly stronger, consistent card-title tier so a card has a clear
+  // focal point instead of near-uniform 16–18px text.
+  cardTitle: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: 700,
+  },
   link: {
     lineHeight: 30,
     fontSize: 14,
@@ -63,7 +75,6 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#CDFA3F',
   },
   code: {
     fontFamily: Fonts.mono,

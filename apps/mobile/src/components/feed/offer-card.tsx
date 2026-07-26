@@ -160,9 +160,7 @@ export function OfferCard({ offer, onDeleted }: { offer: FeedOffer; onDeleted?: 
           </View>
         ) : null}
       </View>
-      <ThemedText type="smallBold" style={styles.title}>
-        {offer.title}
-      </ThemedText>
+      <ThemedText type="cardTitle">{offer.title}</ThemedText>
       <Pressable onPress={isExpanded ? undefined : handleExpand} disabled={isExpanded} accessibilityRole="button">
         <ThemedText
           type="default"
@@ -223,9 +221,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
     borderRadius: 999,
-  },
-  title: {
-    fontSize: 18,
   },
   description: {
     marginTop: Spacing.one,

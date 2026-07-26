@@ -115,9 +115,7 @@ export function ListingCard({
     <View style={styles.card}>
       <FeedItemHeader author={listing.author} itemId={listing.id} createdAt={listing.created_at} onDeleted={onDeleted} />
       <ListingBadge kind={kind} />
-      <ThemedText type="smallBold" style={styles.title}>
-        {listing.title}
-      </ThemedText>
+      <ThemedText type="cardTitle">{listing.title}</ThemedText>
       <ThemedText type="default" style={styles.description}>
         {listing.description}
       </ThemedText>
@@ -146,9 +144,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.half,
     borderRadius: 999,
     marginBottom: Spacing.two,
-  },
-  title: {
-    fontSize: 18,
   },
   description: {
     marginTop: Spacing.one,

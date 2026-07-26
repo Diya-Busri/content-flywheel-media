@@ -7,11 +7,14 @@ import { ActivityIndicator, Dimensions, Pressable, ScrollView, StyleSheet, View 
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { FeedCardInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const MEDIA_WIDTH = SCREEN_WIDTH - Spacing.four * 2;
+// The card now insets from the screen edge (FeedCardInset, see FeedItemCard)
+// and adds its own internal padding (Spacing.four), so media fits the space
+// left after both.
+const MEDIA_WIDTH = SCREEN_WIDTH - FeedCardInset * 2 - Spacing.four * 2;
 const DEFAULT_ASPECT_RATIO = 4 / 5;
 
 /**

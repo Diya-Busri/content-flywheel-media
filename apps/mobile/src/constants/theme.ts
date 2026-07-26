@@ -94,5 +94,14 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/**
+ * Home Feed Visual Hierarchy — the horizontal inset of a feed card from the
+ * screen edge. Single source of truth: FeedItemCard applies it as a margin
+ * (so cards float on the darker page), and feed-media subtracts it from
+ * MEDIA_WIDTH so media still fits the now-narrower card. Keeping it here
+ * keeps the two in sync.
+ */
+export const FeedCardInset = Spacing.three;
+
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

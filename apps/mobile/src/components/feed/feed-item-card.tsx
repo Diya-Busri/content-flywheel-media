@@ -1,6 +1,7 @@
 import type { FeedItem } from '@feedforward/shared';
 import { StyleSheet, View } from 'react-native';
 
+import { FeedCardInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { FeedCard } from './feed-card';
@@ -19,13 +20,16 @@ import { RecommendationCard } from './recommendation-card';
  * than one flat optional-everything interface — see the Opportunity Feed
  * architecture plan.
  *
- * Also owns the shared item-separation treatment (tinted background +
- * hairline divider) so every kind gets it identically from one place,
- * rather than each card component styling its own outer edge. Deliberately
- * no horizontal margin here: FeedMedia/ProgressUpdateMedia compute a fixed
- * pixel width from the screen width assuming the card's own internal
- * padding is the only inset — an outer margin on this wrapper would make
- * media overflow it.
+ * Also owns the shared card treatment so every kind gets it identically
+ * from one place, rather than each card component styling its own outer
+ * edge. Home Feed Visual Hierarchy: each item is a distinct, rounded,
+ * bordered card — inset from the screen edge (FeedCardInset) with a
+ * vertical gap between items — so it reads as a surface floating on the
+ * darker page rather than one continuous grey column. The horizontal inset
+ * is coordinated with feed-media's MEDIA_WIDTH (which subtracts the same
+ * FeedCardInset) so media still fits the now-narrower card — the single,
+ * bounded accommodation for the media-width coupling this wrapper used to
+ * forbid outright.
  */
 export function FeedItemCard({
   item,
@@ -40,7 +44,7 @@ export function FeedItemCard({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.item, { backgroundColor: theme.backgroundElement, borderBottomColor: theme.border }]}>
+    <View style={[styles.item, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       {renderCard(item, isActive, onDeleted)}
     </View>
   );
@@ -67,6 +71,13 @@ function renderCard(item: FeedItem, isActive: boolean, onDeleted?: () => void) {
 
 const styles = StyleSheet.create({
   item: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    // Elevated card: inset from the screen edge (float on the darker page),
+    // rounded, with a crisp defining border and a vertical gap for rhythm.
+    // FeedCardInset is coordinated with feed-media's MEDIA_WIDTH. These few
+    // values set the whole feed's card feel — tune here.
+    marginHorizontal: FeedCardInset,
+    marginBottom: Spacing.three,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

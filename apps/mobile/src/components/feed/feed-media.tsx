@@ -176,10 +176,7 @@ export function VideoMedia({
     const next = !isMuted;
     // expo-video's VideoPlayer is a mutable native handle, not
     // React-managed state — instance.muted is already set this same way
-    // inside useVideoPlayer's own setup callback above. The
-    // react-hooks/immutability rule can't distinguish that from mutating
-    // actual React state, so it's a false positive for this SDK.
-    // eslint-disable-next-line react-hooks/immutability
+    // inside useVideoPlayer's own setup callback above.
     player.muted = next;
     setIsMuted(next);
   }

@@ -53,12 +53,12 @@ export function DateField({ label, value, onChange, error, maximumDate }: DateFi
         value: initialDate,
         mode: 'date',
         maximumDate,
-        // onValueChange only fires on confirm; cancelling the OS dialog
-        // (back button or Cancel) calls neither this nor onDismiss needs
+        // onChange only fires on confirm; cancelling the OS dialog (back
+        // button or Cancel) calls neither this nor onDismiss needs
         // handling, since there's no local state to roll back — the field
         // simply keeps showing whatever was already selected.
-        onValueChange: (_event, date) => {
-          onChange(toISODate(date));
+        onChange: (_event, date) => {
+          if (date) onChange(toISODate(date));
         },
       });
       return;

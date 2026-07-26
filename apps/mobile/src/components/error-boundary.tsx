@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 function ErrorFallback({ onReset }: { onReset: () => void }) {
   const scheme = useColorScheme();
-  const theme = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const theme = Colors[scheme ?? 'light'];
 
   return (
     <ThemedView style={styles.flex}>

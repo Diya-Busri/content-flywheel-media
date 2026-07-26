@@ -11,7 +11,6 @@ export function useColorScheme() {
     // One-time sync marking that client-side hydration has completed, so
     // static (server-rendered) web output can match the client on first
     // paint and then pick up the real color scheme.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHasHydrated(true);
   }, []);
 

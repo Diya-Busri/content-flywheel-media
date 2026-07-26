@@ -1,6 +1,7 @@
 import { isFeatureEnabled, supportsBrandLogo } from '@feedforward/shared';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +14,7 @@ import { FollowCounts } from '@/components/profile/follow-counts';
 import { ProfileContentList } from '@/components/profile/profile-content-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { BrandGradient, Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructiveAction } from '@/lib/confirm-action';
@@ -157,7 +158,16 @@ export default function PublicProfileScreen() {
     <View>
       {/* No fallback artwork when absent — the section simply doesn't
           render, unlike avatar's initial-letter fallback. */}
-      {bannerUrl ? <Image source={{ uri: bannerUrl }} style={styles.banner} contentFit="cover" /> : null}
+      {bannerUrl ? (
+        <Image source={{ uri: bannerUrl }} style={styles.banner} contentFit="cover" />
+      ) : (
+        <LinearGradient
+          colors={[...BrandGradient]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.banner, styles.bannerFallback]}
+        />
+      )}
 
       <View style={styles.header}>
         <View style={[styles.avatar, { backgroundColor: theme.backgroundElement }]}>
@@ -268,6 +278,11 @@ const styles = StyleSheet.create({
   banner: {
     width: '100%',
     aspectRatio: 3,
+  },
+  bannerFallback: {
+    // Dimmed so the brand gradient reads as a subtle branded strip against
+    // the dark page, not a loud rainbow (mirrors the prototype's opacity-40).
+    opacity: 0.4,
   },
   header: {
     alignItems: 'center',

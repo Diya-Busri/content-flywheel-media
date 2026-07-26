@@ -10,6 +10,7 @@ import { FeedEmptyState } from '../feed-empty-state';
 // gap fixed in feed-context.offline.test.tsx.
 
 const mockFollowUser = jest.fn();
+const mockRouterPush = jest.fn();
 let mockIsOnline = true;
 
 jest.mock('@/hooks/use-theme', () => ({
@@ -25,7 +26,7 @@ jest.mock('@/lib/feed-context', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: (...args: unknown[]) => mockRouterPush(...args) },
 }));
 
 const ACCOUNT: Profile = {
@@ -68,4 +69,18 @@ test('a failed follow surfaces a friendly alert', async () => {
   await fireEvent.press(view.getByText('Follow'));
 
   await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Could not follow this account', 'Could not follow.'));
+});
+
+// T5 — the empty Home feed leads with producing: the primary CTA creates a
+// Progress Update, and "Find people to follow" is the demoted secondary.
+test('the primary CTA creates a Progress Update via the existing route', async () => {
+  const view = await render(<FeedEmptyState suggestedAccounts={[]} />);
+  fireEvent.press(view.getByText('Share an update'));
+  expect(mockRouterPush).toHaveBeenCalledWith('/create/progress-update');
+});
+
+test('the secondary CTA (find people to follow) goes to Discover', async () => {
+  const view = await render(<FeedEmptyState suggestedAccounts={[]} />);
+  fireEvent.press(view.getByText('Find people to follow'));
+  expect(mockRouterPush).toHaveBeenCalledWith('/discover');
 });

@@ -25,15 +25,27 @@ export function FeedEmptyState({ suggestedAccounts }: { suggestedAccounts: Profi
     <SafeAreaView style={styles.flex}>
       <View style={styles.center}>
         <View style={[styles.iconCircle, { backgroundColor: theme.backgroundElement }]}>
-          <Ionicons name="people-outline" size={28} color={theme.accent} />
+          <Ionicons name="flag-outline" size={28} color={theme.accent} />
         </View>
         <ThemedText type="subtitle" style={styles.title}>
-          Your feed is empty
+          Post your first update
         </ThemedText>
         <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
-          Follow a few accounts to see their posts here, or explore Discover to find people to follow.
+          Share what you&apos;re building or learning — it&apos;s how people find you. You can follow others to
+          fill your feed, too.
         </ThemedText>
-        <PrimaryButton label="Go to Discover" onPress={() => router.push('/discover')} />
+        {/* T5 — the empty Home feed leads with producing (post first), not
+            consuming: the primary action creates a Progress Update via the
+            existing hero route, and "Find people to follow" is demoted to a
+            secondary action. The Suggested Accounts list below is unchanged. */}
+        <View style={styles.actions}>
+          <PrimaryButton label="Share an update" onPress={() => router.push('/create/progress-update')} />
+          <PrimaryButton
+            label="Find people to follow"
+            variant="secondary"
+            onPress={() => router.push('/discover')}
+          />
+        </View>
 
         {suggestedAccounts.length > 0 ? (
           <View style={styles.suggestions}>
@@ -129,6 +141,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 280,
     marginBottom: Spacing.four,
+  },
+  actions: {
+    alignSelf: 'stretch',
+    gap: Spacing.three,
   },
   suggestions: {
     alignSelf: 'stretch',

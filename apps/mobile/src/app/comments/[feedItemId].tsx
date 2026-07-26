@@ -10,7 +10,7 @@ import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import type { Comment } from '@/lib/use-comments';
@@ -105,7 +105,7 @@ export default function CommentsScreen() {
             </Pressable>
           </View>
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     maxHeight: 120,
@@ -172,7 +172,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.one,
   },
   errorText: {
-    color: '#FF6B6B',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
   },

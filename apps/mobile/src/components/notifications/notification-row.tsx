@@ -68,6 +68,19 @@ function describe(notification: Notification): {
           : undefined,
       };
     }
+    case 'new_like': {
+      const name = notification.actor?.display_name ?? notification.actor?.username ?? 'Someone';
+      // Same destination as new_follower — tapping "who noticed me" goes to
+      // that person's profile (the one existing screen that cleanly answers
+      // it). The heart + like-red colour reuse the engagement row's own
+      // like visual language so the notification reads as a like at a glance.
+      return {
+        icon: 'heart',
+        iconColor: '#FF6B6B',
+        text: `${name} liked your post`,
+        onPress: notification.actor ? () => router.push(`/profile/${notification.actor!.username}`) : undefined,
+      };
+    }
     default:
       return {
         icon: 'chatbubble-outline',

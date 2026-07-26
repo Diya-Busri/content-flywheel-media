@@ -9,7 +9,7 @@ const PAGE_SIZE = 20;
  * fetched on focus by the Alerts screen, not polled continuously here. */
 const UNREAD_COUNT_POLL_MS = 45_000;
 
-export type NotificationKind = 'new_follower' | 'new_comment' | 'system';
+export type NotificationKind = 'new_follower' | 'new_comment' | 'system' | 'new_like';
 
 export type Notification = {
   id: string;

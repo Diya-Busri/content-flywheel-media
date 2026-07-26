@@ -3,12 +3,13 @@ import type { CountryCode } from '@feedforward/shared';
 import { router } from 'expo-router';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/mobile';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CountryField } from '@/components/form/country-field';
 import { PhoneField } from '@/components/form/phone-field';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { Input } from '@/components/input';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -152,17 +153,13 @@ export default function PhoneVerifyScreen() {
                   Enter the 6-digit code sent to {sentToPhone}.
                 </ThemedText>
 
-                <TextInput
+                <Input
                   value={otp}
                   onChangeText={(text) => setOtp(text.replace(/[^0-9]/g, '').slice(0, 6))}
                   keyboardType="number-pad"
                   maxLength={6}
                   placeholder="000000"
-                  placeholderTextColor={theme.textSecondary}
-                  style={[
-                    styles.otpInput,
-                    { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-                  ]}
+                  style={styles.otpInput}
                 />
 
                 {formError ? (
@@ -218,14 +215,11 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
   },
   otpInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + 4,
+    // Only the OTP-specific presentation; Input owns the shell (border,
+    // radius, padding, fill) and the container's bottom spacing.
     fontSize: 24,
     letterSpacing: 8,
     textAlign: 'center',
-    marginBottom: Spacing.four,
   },
   resendRow: {
     alignItems: 'center',

@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -184,7 +185,7 @@ function SuggestedAccountRow({
   }
 
   return (
-    <View style={[styles.row, { borderColor: theme.border }]}>
+    <Surface style={styles.row}>
       <View style={styles.rowInfo}>
         <ThemedText type="smallBold">{account.display_name ?? account.username}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -206,7 +207,7 @@ function SuggestedAccountRow({
           )}
         </Pressable>
       )}
-    </View>
+    </Surface>
   );
 }
 
@@ -237,8 +238,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
-    borderRadius: 12,
     padding: Spacing.three,
     marginBottom: Spacing.two,
   },

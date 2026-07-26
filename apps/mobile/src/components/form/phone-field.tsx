@@ -2,7 +2,7 @@ import { getCallingCodeForCountry, type CountryCode } from '@feedforward/shared'
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type PhoneFieldProps = {
@@ -34,7 +34,7 @@ export function PhoneField({ label, countryCode, value, onChangeText, error, hel
         <View
           style={[
             styles.callingCode,
-            { backgroundColor: theme.backgroundElement, borderColor: error ? '#FF6B6B' : theme.border },
+            { backgroundColor: theme.backgroundElement, borderColor: error ? theme.error : theme.border },
           ]}>
           <ThemedText type="default" themeColor={callingCode ? 'text' : 'textSecondary'}>
             {callingCode ?? '+—'}
@@ -54,14 +54,14 @@ export function PhoneField({ label, countryCode, value, onChangeText, error, hel
             {
               color: theme.text,
               backgroundColor: theme.backgroundElement,
-              borderColor: error ? '#FF6B6B' : theme.border,
+              borderColor: error ? theme.error : theme.border,
               opacity: countryCode ? 1 : 0.6,
             },
           ]}
         />
       </View>
       {error ? (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
           {error}
         </ThemedText>
       ) : helperText ? (
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   },
   callingCode: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     justifyContent: 'center',
     minWidth: 64,
@@ -94,14 +94,13 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 4,
     fontSize: 16,
   },
   error: {
     marginTop: Spacing.one,
-    color: '#FF6B6B',
   },
   helper: {
     marginTop: Spacing.one,

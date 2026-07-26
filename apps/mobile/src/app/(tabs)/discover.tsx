@@ -17,6 +17,7 @@ import { FeedItemCard } from '@/components/feed/feed-item-card';
 import { CommunityResultRow } from '@/components/search/community-result-row';
 import { PersonResultRow } from '@/components/search/person-result-row';
 import { PrimaryButton } from '@/components/form/primary-button';
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -134,10 +135,10 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        <Pressable
+        <Surface
           onPress={() => router.push('/ai-guidance')}
-          accessibilityRole="button"
-          style={[styles.guidanceRow, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+          accessibilityLabel="Ask for guidance"
+          style={styles.guidanceRow}>
           <View style={[styles.guidanceIconCircle, { backgroundColor: theme.backgroundSelected }]}>
             <Ionicons name="sparkles-outline" size={18} color={theme.accent} />
           </View>
@@ -148,13 +149,13 @@ export default function DiscoverScreen() {
             </ThemedText>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-        </Pressable>
+        </Surface>
 
         {VIDEO_FEED_ENABLED ? (
-          <Pressable
+          <Surface
             onPress={() => router.push('/video-feed')}
-            accessibilityRole="button"
-            style={[styles.guidanceRow, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+            accessibilityLabel="Watch videos"
+            style={styles.guidanceRow}>
             <View style={[styles.guidanceIconCircle, { backgroundColor: theme.backgroundSelected }]}>
               <Ionicons name="play-circle-outline" size={18} color={theme.accent} />
             </View>
@@ -165,7 +166,7 @@ export default function DiscoverScreen() {
               </ThemedText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Pressable>
+          </Surface>
         ) : null}
 
         {!hasQuery ? (
@@ -360,8 +361,6 @@ const styles = StyleSheet.create({
   guidanceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 16,
     padding: Spacing.three,
     marginHorizontal: Spacing.four,
     marginBottom: Spacing.three,

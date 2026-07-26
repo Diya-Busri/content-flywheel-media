@@ -1,66 +1,20 @@
 import { forwardRef } from 'react';
-import { StyleSheet, TextInput, View, type TextInput as TextInputType, type TextInputProps } from 'react-native';
+import { type TextInput as TextInputType, type TextInputProps } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Input } from '@/components/input';
 
 type TextFieldProps = TextInputProps & {
   label: string;
   error?: string;
 };
 
-export const TextField = forwardRef<TextInputType, TextFieldProps>(function TextField(
-  { label, error, style, ...rest },
-  ref
-) {
-  const theme = useTheme();
-
-  return (
-    <View style={styles.container}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
-        {label}
-      </ThemedText>
-      <TextInput
-        ref={ref}
-        accessibilityLabel={error ? `${label}. ${error}` : label}
-        placeholderTextColor={theme.textSecondary}
-        style={[
-          styles.input,
-          {
-            color: theme.text,
-            backgroundColor: theme.backgroundElement,
-            borderColor: error ? '#FF6B6B' : theme.border,
-          },
-          style,
-        ]}
-        {...rest}
-      />
-      {error ? (
-        <ThemedText type="small" style={styles.error}>
-          {error}
-        </ThemedText>
-      ) : null}
-    </View>
-  );
-});
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: Spacing.three,
-  },
-  label: {
-    marginBottom: Spacing.one,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + 4,
-    fontSize: 16,
-  },
-  error: {
-    marginTop: Spacing.one,
-    color: '#FF6B6B',
-  },
+/**
+ * TextField — the standard labelled text input. Its public API is unchanged
+ * (label required, optional error, all TextInputProps, forwardRef), but it now
+ * delegates to the shared Input primitive so every text field in the app draws
+ * its shell, error, focus and accessibility behaviour from one place. See
+ * components/input.tsx.
+ */
+export const TextField = forwardRef<TextInputType, TextFieldProps>(function TextField(props, ref) {
+  return <Input ref={ref} {...props} />;
 });

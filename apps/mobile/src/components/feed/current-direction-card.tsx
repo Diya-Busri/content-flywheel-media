@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -51,7 +52,7 @@ export function CurrentDirectionCard({
 
   if (error) {
     return (
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <Surface style={styles.card}>
         <View style={styles.body}>
           <ThemedText type="small" themeColor="textSecondary">
             Couldn&apos;t load your current direction.
@@ -62,7 +63,7 @@ export function CurrentDirectionCard({
             Retry
           </ThemedText>
         </Pressable>
-      </View>
+      </Surface>
     );
   }
 
@@ -72,11 +73,12 @@ export function CurrentDirectionCard({
 
   const { focus_goal: focusGoal, open_obstacles: openObstacles } = data;
 
+  // Standard content/status Surface tier (not elevated): this reflects the
+  // user's current state rather than prompting an action, so it reads as a
+  // calm peer to the feed cards. Tappable for drill-in, but navigation alone
+  // doesn't warrant the elevated (action-prompt) tier.
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+    <Surface onPress={onPress} accessibilityLabel={goalLabel(focusGoal)} style={styles.card}>
       <View style={styles.body}>
         <ThemedText type="smallBold">{goalLabel(focusGoal)}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -86,7 +88,7 @@ export function CurrentDirectionCard({
             : ''}
         </ThemedText>
       </View>
-    </Pressable>
+    </Surface>
   );
 }
 
@@ -102,15 +104,17 @@ function CurrentDirectionSkeleton() {
     opacity: 0.5 + pulse.value * 0.3,
   }));
 
-  const base = theme.backgroundElement;
+  // Shimmer bars sit on the filled Surface, so they use the lighter tier to
+  // stay visible against the card's own backgroundElement fill.
+  const base = theme.backgroundSelected;
 
   return (
-    <View style={[styles.card, { borderColor: theme.border }]}>
+    <Surface style={styles.card}>
       <View style={styles.body}>
         <Animated.View style={[styles.bar, { backgroundColor: base, width: '50%' }, animatedStyle]} />
         <Animated.View style={[styles.bar, styles.barSpaced, { backgroundColor: base, width: '35%' }, animatedStyle]} />
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -124,8 +128,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     marginBottom: Spacing.one,
     padding: Spacing.three,
-    borderRadius: 12,
-    borderWidth: 1,
   },
   body: {
     flex: 1,

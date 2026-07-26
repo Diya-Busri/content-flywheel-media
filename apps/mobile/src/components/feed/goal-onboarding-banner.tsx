@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -17,8 +18,12 @@ import { useTheme } from '@/hooks/use-theme';
 export function GoalOnboardingBanner({ onPress, onDismiss }: { onPress: () => void; onDismiss: () => void }) {
   const theme = useTheme();
 
+  // Elevated (not the standard content-card fill): this is an actionable
+  // onboarding prompt, not feed content, so it uses the design system's
+  // more-prominent surface tier to read as a distinct "do something" card
+  // rather than blending into the borderless feed cards below it.
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+    <Surface elevated style={styles.card}>
       <Pressable onPress={onPress} accessibilityRole="button" style={styles.body}>
         <ThemedText type="smallBold">Tell us what you&apos;re working on</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -33,7 +38,7 @@ export function GoalOnboardingBanner({ onPress, onDismiss }: { onPress: () => vo
         style={styles.dismissButton}>
         <Ionicons name="close" size={16} color={theme.textSecondary} />
       </Pressable>
-    </View>
+    </Surface>
   );
 }
 
@@ -46,8 +51,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     marginBottom: Spacing.one,
     padding: Spacing.three,
-    borderRadius: 12,
-    borderWidth: 1,
   },
   body: {
     flex: 1,

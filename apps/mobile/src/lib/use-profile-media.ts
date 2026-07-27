@@ -107,8 +107,12 @@ export function useProfileMediaUpload({ column, pathSegment, aspect }: ProfileMe
     }
 
     const response = await fetch(asset.uri);
-    const blob = await response.blob();
-    if (blob.size > MAX_BYTES) {
+    // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+    // FormData uploads "do not work as intended" on React Native and to upload
+    // an ArrayBuffer instead. mimeType (captured/validated above) is unchanged
+    // and remains the content type; only the upload body representation changes.
+    const body = await response.arrayBuffer();
+    if (body.byteLength > MAX_BYTES) {
       return { ok: false, error: 'Image must be 8 MB or smaller.' };
     }
 
@@ -117,7 +121,7 @@ export function useProfileMediaUpload({ column, pathSegment, aspect }: ProfileMe
     const previousPath = profile?.[column] ?? null;
     const path = `${userId}/${pathSegment}-${Crypto.randomUUID()}.${extensionFor(mimeType)}`;
 
-    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: mimeType });
+    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: mimeType });
     if (uploadError) return { ok: false, error: friendlyError(uploadError, 'Could not upload image.') };
 
     const { error: updateError } = await supabase.from('profiles').update({ [column]: path }).eq('id', userId);

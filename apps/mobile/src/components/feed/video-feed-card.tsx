@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
-import { EngagementRow } from './engagement-row';
+import { VideoEngagementRail } from './video-engagement-rail';
 import { VideoMedia } from './feed-media';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -82,7 +82,7 @@ export function VideoFeedCard({
         </View>
 
         <View style={styles.engagementWrapper}>
-          <EngagementRow
+          <VideoEngagementRail
             post={post}
             onToggleLike={onToggleLike}
             onToggleBookmark={onToggleBookmark}

@@ -29,10 +29,16 @@ export function FollowCounts({
   return (
     <View style={styles.row}>
       <ThemedText type="small" themeColor="textSecondary">
-        {followerCount} {followerCount === 1 ? 'Follower' : 'Followers'}
+        <ThemedText type="smallBold" themeColor="text">
+          {followerCount}
+        </ThemedText>{' '}
+        {followerCount === 1 ? 'Follower' : 'Followers'}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        {followingCount} Following
+        <ThemedText type="smallBold" themeColor="text">
+          {followingCount}
+        </ThemedText>{' '}
+        Following
       </ThemedText>
     </View>
   );

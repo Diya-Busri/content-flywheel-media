@@ -30,14 +30,14 @@ const USER_ID = 'user-1';
 let callOrder: string[];
 let uploadMock: jest.Mock;
 
-function mockBlobSize(size: number) {
-  globalThis.fetch = jest.fn().mockResolvedValue({ blob: () => Promise.resolve({ size }) }) as never;
+function mockBodySize(size: number) {
+  globalThis.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve({ byteLength: size }) }) as never;
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
   callOrder = [];
-  mockBlobSize(1_000);
+  mockBodySize(1_000);
 
   uploadMock = jest.fn((path: string) => {
     callOrder.push(`upload:${path}`);
@@ -162,7 +162,7 @@ test('retrying after a create_post failure skips both uploads and calls create_p
 test('an oversized video is rejected before it is ever uploaded, and never reaches create_post', async () => {
   globalThis.fetch = jest.fn((url: string) => {
     const size = url === VIDEO.uri ? MAX_POST_MEDIA_BYTES + 1 : 1_000;
-    return Promise.resolve({ blob: () => Promise.resolve({ size }) });
+    return Promise.resolve({ arrayBuffer: () => Promise.resolve({ byteLength: size }) });
   }) as never;
 
   const result = await publishVideoPost({ caption: '', video: { value: VIDEO, poster: POSTER } }, null, USER_ID);

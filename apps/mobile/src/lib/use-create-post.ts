@@ -267,8 +267,11 @@ export async function uploadVideoPoster(
   if (!supabase) return { ok: false, error: 'Not signed in.' };
   const path = `${userId}/${postId}/poster.jpg`;
   const response = await fetch(poster.uri);
-  const blob = await response.blob();
-  const { error } = await supabase.storage.from('post-media').upload(path, blob, { contentType: 'image/jpeg' });
+  // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+  // FormData uploads "do not work as intended" on React Native and to upload
+  // an ArrayBuffer instead. Pass the fetched bytes as an ArrayBuffer.
+  const body = await response.arrayBuffer();
+  const { error } = await supabase.storage.from('post-media').upload(path, body, { contentType: 'image/jpeg' });
   if (error) return { ok: false, error: friendlyError(error, 'Could not upload the video preview image.') };
   return { ok: true, posterPath: path };
 }
@@ -289,13 +292,16 @@ export async function uploadVideo(
 ): Promise<{ ok: true; storagePath: string } | { ok: false; error: string }> {
   if (!supabase) return { ok: false, error: 'Not signed in.' };
   const response = await fetch(video.uri);
-  const blob = await response.blob();
-  if (blob.size > MAX_POST_MEDIA_BYTES) {
+  // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+  // FormData uploads "do not work as intended" on React Native and to upload
+  // an ArrayBuffer instead. Pass the fetched bytes as an ArrayBuffer.
+  const body = await response.arrayBuffer();
+  if (body.byteLength > MAX_POST_MEDIA_BYTES) {
     return { ok: false, error: 'That video is too large.' };
   }
   const path = `${userId}/${postId}/video.${video.extension}`;
   const contentType = video.extension === 'mov' ? 'video/quicktime' : 'video/mp4';
-  const { error } = await supabase.storage.from('post-media').upload(path, blob, { contentType });
+  const { error } = await supabase.storage.from('post-media').upload(path, body, { contentType });
   if (error) return { ok: false, error: friendlyError(error, 'Could not upload the video.') };
   return { ok: true, storagePath: path };
 }

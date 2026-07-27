@@ -134,7 +134,7 @@ describe('generateVideoPoster', () => {
 
 describe('uploadVideoPoster', () => {
   beforeEach(() => {
-    globalThis.fetch = jest.fn().mockResolvedValue({ blob: () => Promise.resolve('fake-blob') }) as never;
+    globalThis.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve('fake-body') }) as never;
   });
 
   test('uploads to the existing post-media ownership path and returns the path on success', async () => {
@@ -144,7 +144,7 @@ describe('uploadVideoPoster', () => {
     const result = await uploadVideoPoster({ uri: 'file:///poster.jpg' }, 'user-1', 'post-1');
 
     expect(mockStorageFrom).toHaveBeenCalledWith('post-media');
-    expect(uploadMock).toHaveBeenCalledWith('user-1/post-1/poster.jpg', 'fake-blob', { contentType: 'image/jpeg' });
+    expect(uploadMock).toHaveBeenCalledWith('user-1/post-1/poster.jpg', 'fake-body', { contentType: 'image/jpeg' });
     expect(result).toEqual({ ok: true, posterPath: 'user-1/post-1/poster.jpg' });
   });
 

@@ -15,6 +15,28 @@ function friendlyError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/**
+ * Local extension→MIME derivation for the photo-post upload only. Once the
+ * upload body is an ArrayBuffer (React Native conformance — see the image
+ * branch below), `blob.type` is no longer available. This is kept local so
+ * the shared image picker/type (imported by polls too) stays unchanged;
+ * carrying the picker's real mimeType is out of this slice's scope.
+ */
+function imageContentType(extension: string): string {
+  switch (extension.toLowerCase()) {
+    case 'png':
+      return 'image/png';
+    case 'webp':
+      return 'image/webp';
+    case 'gif':
+      return 'image/gif';
+    case 'heic':
+      return 'image/heic';
+    default:
+      return 'image/jpeg';
+  }
+}
+
 export type PickedPostImage = {
   uri: string;
   width: number;
@@ -538,10 +560,14 @@ export function useCreatePost() {
         id = Crypto.randomUUID();
         const path = `${userId}/${id}/image.${image.extension}`;
         const response = await fetch(image.uri);
-        const blob = await response.blob();
+        // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+        // FormData uploads "do not work as intended" on React Native and to upload
+        // an ArrayBuffer instead. Pass the fetched bytes as an ArrayBuffer; since
+        // blob.type is no longer available, derive the content type locally.
+        const body = await response.arrayBuffer();
         const { error: uploadError } = await supabase.storage
           .from('post-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+          .upload(path, body, { contentType: imageContentType(image.extension) });
         if (uploadError) return { ok: false, error: friendlyError(uploadError, 'Could not upload image.'), session: null };
         media.push({
           position: 0,

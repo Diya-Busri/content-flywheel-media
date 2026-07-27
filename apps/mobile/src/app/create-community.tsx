@@ -10,7 +10,7 @@ import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { supabase } from '@/lib/supabase';
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   error: {
-    color: '#FF6B6B',
+    color: Colors.dark.error,
     marginBottom: Spacing.three,
   },
 });

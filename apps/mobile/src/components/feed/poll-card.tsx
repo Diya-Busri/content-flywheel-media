@@ -229,7 +229,7 @@ export function PollCard({ poll, onDeleted }: { poll: FeedPoll; onDeleted?: () =
       )}
 
       {respondError ? (
-        <ThemedText type="small" style={styles.errorText}>
+        <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
           {respondError}
         </ThemedText>
       ) : null}
@@ -280,7 +280,7 @@ export function PollCard({ poll, onDeleted }: { poll: FeedPoll; onDeleted?: () =
                 Loading…
               </ThemedText>
             ) : analyticsError ? (
-              <ThemedText type="small" style={styles.errorText}>
+              <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
                 {analyticsError}
               </ThemedText>
             ) : analytics ? (
@@ -298,7 +298,7 @@ export function PollCard({ poll, onDeleted }: { poll: FeedPoll; onDeleted?: () =
 
           {!isClosed ? (
             <Pressable onPress={handleClose} disabled={isClosing} accessibilityRole="button" style={styles.ownerRow}>
-              <ThemedText type="small" style={styles.closeText}>
+              <ThemedText type="small" style={[styles.closeText, { color: theme.error }]}>
                 Close poll
               </ThemedText>
             </Pressable>
@@ -360,7 +360,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   errorText: {
-    color: '#FF6B6B',
     marginTop: Spacing.two,
   },
   inviteRow: {
@@ -401,6 +400,5 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   closeText: {
-    color: '#FF6B6B',
   },
 });

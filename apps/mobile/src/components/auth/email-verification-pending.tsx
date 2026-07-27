@@ -107,7 +107,7 @@ export function EmailVerificationPending({ email, password, sentAt, onChangeEmai
 
           <View style={styles.actions}>
             {checkError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {checkError}
               </ThemedText>
             ) : null}
@@ -118,7 +118,7 @@ export function EmailVerificationPending({ email, password, sentAt, onChangeEmai
             />
 
             {resendError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {resendError}
               </ThemedText>
             ) : resendSent && cooldownRemaining > 0 ? (
@@ -209,7 +209,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: {
-    color: '#FF6B6B',
     textAlign: 'center',
   },
 });

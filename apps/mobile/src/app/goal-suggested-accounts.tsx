@@ -142,7 +142,7 @@ export default function GoalSuggestedAccountsScreen() {
           )}
 
           {finishError ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
               {finishError}
             </ThemedText>
           ) : null}
@@ -245,7 +245,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   doneButton: {

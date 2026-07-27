@@ -160,7 +160,7 @@ export default function ProfileSetupScreen() {
                             ? theme.accent
                             : usernameAvailability === 'idle'
                               ? theme.textSecondary
-                              : '#FF6B6B',
+                              : theme.error,
                       },
                     ]}>
                     {usernameAvailability === 'invalid'
@@ -218,7 +218,7 @@ export default function ProfileSetupScreen() {
             </View>
 
             {formError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {formError}
               </ThemedText>
             ) : null}
@@ -292,7 +292,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.three,
   },
 });

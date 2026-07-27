@@ -160,7 +160,7 @@ export function FeedScreen() {
               </View>
             ) : error ? (
               <View style={styles.footer}>
-                <ThemedText type="small" style={styles.footerError} onPress={loadMore}>
+                <ThemedText type="small" style={[styles.footerError, { color: theme.error }]} onPress={loadMore}>
                   Couldn&apos;t load more posts — tap to retry
                 </ThemedText>
               </View>
@@ -193,6 +193,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footerError: {
-    color: '#FF6B6B',
   },
 });

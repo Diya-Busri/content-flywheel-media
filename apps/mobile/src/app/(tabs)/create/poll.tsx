@@ -146,7 +146,7 @@ export default function CreatePollScreen() {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.charCount, question.length >= MAX_QUESTION_LENGTH ? styles.charCountAtLimit : null]}>
+            style={[styles.charCount, question.length >= MAX_QUESTION_LENGTH ? { color: theme.error } : null]}>
             {question.length} / {MAX_QUESTION_LENGTH}
           </ThemedText>
 
@@ -179,13 +179,13 @@ export default function CreatePollScreen() {
           )}
 
           {imageError ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {imageError}
             </ThemedText>
           ) : null}
 
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -225,11 +225,7 @@ const styles = StyleSheet.create({
     marginTop: -Spacing.two,
     marginBottom: Spacing.two,
   },
-  charCountAtLimit: {
-    color: '#FF6B6B',
-  },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   addImageButton: {

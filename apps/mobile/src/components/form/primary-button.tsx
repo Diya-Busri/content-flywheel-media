@@ -38,7 +38,7 @@ export function PrimaryButton({
   // use this component, the brand accent is consistent across every
   // first-run surface. Secondary/danger keep a flat fill (deliberate
   // contrast — the primary should pop). See BrandGradient.
-  const flatBackground = variant === 'danger' ? '#FF6B6B' : theme.backgroundElement;
+  const flatBackground = variant === 'danger' ? theme.error : theme.backgroundElement;
   const textColor = variant === 'secondary' ? theme.text : variant === 'danger' ? '#FFFFFF' : theme.accentForeground;
 
   return (

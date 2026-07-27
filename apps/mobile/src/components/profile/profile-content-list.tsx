@@ -53,7 +53,7 @@ export function ProfileContentList({
     </View>
   ) : error ? (
     <View style={styles.status}>
-      <ThemedText type="small" style={styles.errorText}>
+      <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
         {error}
       </ThemedText>
     </View>
@@ -105,7 +105,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   errorText: {
-    color: '#FF6B6B',
   },
   footer: {
     paddingVertical: Spacing.four,

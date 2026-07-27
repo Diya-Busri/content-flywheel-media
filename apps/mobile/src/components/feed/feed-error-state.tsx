@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 
 /** Full-screen retry state — only shown for a genuine initial-load
  * failure, never for "you have no posts" (see feed-context.tsx's `error`
@@ -14,7 +14,7 @@ export function FeedErrorState({ message, onRetry }: { message: string; onRetry:
   return (
     <SafeAreaView style={styles.flex}>
       <View style={styles.center}>
-        <Ionicons name="cloud-offline-outline" size={40} color="#FF6B6B" />
+        <Ionicons name="cloud-offline-outline" size={40} color={Colors.dark.error} />
         <ThemedText type="subtitle" style={styles.title}>
           Couldn&apos;t load your feed
         </ThemedText>

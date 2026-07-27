@@ -151,7 +151,7 @@ export default function ContentFlywheelConnectionScreen() {
                       placeholder="Paste the token from Content Flywheel"
                     />
                     {connectError ? (
-                      <ThemedText type="small" style={styles.error}>
+                      <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                         {connectError}
                       </ThemedText>
                     ) : null}
@@ -161,7 +161,7 @@ export default function ContentFlywheelConnectionScreen() {
               </View>
 
               {error ? (
-                <ThemedText type="small" style={styles.error}>
+                <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                   {error}
                 </ThemedText>
               ) : null}
@@ -214,6 +214,5 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   error: {
-    color: '#FF6B6B',
   },
 });

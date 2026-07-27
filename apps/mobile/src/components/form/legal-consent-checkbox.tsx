@@ -45,7 +45,7 @@ export function LegalConsentCheckbox({ checked, onToggle, error }: LegalConsentC
           style={[
             styles.checkbox,
             {
-              borderColor: checked ? theme.accent : error ? '#FF6B6B' : theme.border,
+              borderColor: checked ? theme.accent : error ? theme.error : theme.border,
               backgroundColor: checked ? theme.accent : 'transparent',
             },
           ]}>
@@ -68,7 +68,7 @@ export function LegalConsentCheckbox({ checked, onToggle, error }: LegalConsentC
         </Text>
       </Pressable>
       {error ? (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
           {error}
         </ThemedText>
       ) : null}
@@ -102,6 +102,5 @@ const styles = StyleSheet.create({
   error: {
     marginTop: Spacing.one,
     marginLeft: 30,
-    color: '#FF6B6B',
   },
 });

@@ -103,7 +103,7 @@ export default function ChangeEmailScreen() {
             />
 
             {formError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {formError}
               </ThemedText>
             ) : null}
@@ -151,7 +151,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.three,
   },
 });

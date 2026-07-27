@@ -147,7 +147,7 @@ export default function CreateProgressUpdateScreen() {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.charCount, body.length >= MAX_BODY_LENGTH ? styles.charCountAtLimit : null]}>
+            style={[styles.charCount, body.length >= MAX_BODY_LENGTH ? { color: theme.error } : null]}>
             {body.length} / {MAX_BODY_LENGTH}
           </ThemedText>
 
@@ -180,7 +180,7 @@ export default function CreateProgressUpdateScreen() {
           ) : null}
 
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -229,16 +229,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
   },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   charCount: {
     textAlign: 'right',
     marginTop: -Spacing.two,
     marginBottom: Spacing.two,
-  },
-  charCountAtLimit: {
-    color: '#FF6B6B',
   },
   audienceRow: {
     flexDirection: 'row',

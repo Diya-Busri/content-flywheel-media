@@ -178,7 +178,7 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.charCount, description.length >= MAX_DESCRIPTION_LENGTH ? styles.charCountAtLimit : null]}>
+            style={[styles.charCount, description.length >= MAX_DESCRIPTION_LENGTH ? { color: theme.error } : null]}>
             {description.length} / {MAX_DESCRIPTION_LENGTH}
           </ThemedText>
 
@@ -204,7 +204,7 @@ export function ListingComposer({ kind }: { kind: ListingKind }) {
           />
 
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -249,16 +249,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   charCount: {
     textAlign: 'right',
     marginTop: -Spacing.two,
     marginBottom: Spacing.two,
-  },
-  charCountAtLimit: {
-    color: '#FF6B6B',
   },
   audienceRow: {
     flexDirection: 'row',

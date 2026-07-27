@@ -251,7 +251,7 @@ export default function GoalDetailsScreen() {
                       ) : null}
                       {goal.status !== 'abandoned' ? (
                         <Pressable onPress={() => updateGoalStatus(goal.id, 'abandoned')} accessibilityRole="button">
-                          <ThemedText type="small" style={styles.dangerText}>
+                          <ThemedText type="small" style={[styles.dangerText, { color: theme.error }]}>
                             Abandon
                           </ThemedText>
                         </Pressable>
@@ -455,7 +455,7 @@ export default function GoalDetailsScreen() {
                       {entry.value}
                     </ThemedText>
                     <Pressable onPress={() => deleteMemoryEntry(entry.id)} accessibilityRole="button">
-                      <ThemedText type="small" style={styles.dangerText}>
+                      <ThemedText type="small" style={[styles.dangerText, { color: theme.error }]}>
                         Remove
                       </ThemedText>
                     </Pressable>
@@ -530,7 +530,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   dangerText: {
-    color: '#FF6B6B',
   },
   addRow: {
     padding: Spacing.three,

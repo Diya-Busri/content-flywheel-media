@@ -39,7 +39,7 @@ export default function DeleteAccountScreen() {
       <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <View style={[styles.warningBox, { borderColor: '#FF6B6B' }]}>
+            <View style={[styles.warningBox, { borderColor: theme.error }]}>
               <Ionicons name="warning-outline" size={22} color={theme.error} />
               <ThemedText type="default" style={styles.warningText}>
                 Deleting your account is permanent. Your profile and account details are removed
@@ -65,8 +65,8 @@ export default function DeleteAccountScreen() {
                 style={[
                   styles.checkbox,
                   {
-                    borderColor: understandsRisk ? '#FF6B6B' : theme.border,
-                    backgroundColor: understandsRisk ? '#FF6B6B' : 'transparent',
+                    borderColor: understandsRisk ? theme.error : theme.border,
+                    backgroundColor: understandsRisk ? theme.error : 'transparent',
                   },
                 ]}>
                 {understandsRisk ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
@@ -77,7 +77,7 @@ export default function DeleteAccountScreen() {
             </Pressable>
 
             {formError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {formError}
               </ThemedText>
             ) : null}
@@ -130,7 +130,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.three,
   },
 });

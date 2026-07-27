@@ -153,7 +153,7 @@ export default function CommunityDetailScreen() {
           </View>
 
           {actionError ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
               {actionError}
             </ThemedText>
           ) : null}
@@ -238,6 +238,5 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
   },
   error: {
-    color: '#FF6B6B',
   },
 });

@@ -177,7 +177,7 @@ export default function AccountSettingsScreen() {
               </Pressable>
             ) : null}
             {verificationResendError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {verificationResendError}
               </ThemedText>
             ) : verificationResendSent ? (
@@ -337,7 +337,7 @@ export default function AccountSettingsScreen() {
               )}
             </View>
             {contentAnalysisError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {contentAnalysisError}
               </ThemedText>
             ) : null}
@@ -410,7 +410,7 @@ export default function AccountSettingsScreen() {
               )}
             </View>
             {marketingError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {marketingError}
               </ThemedText>
             ) : marketingSaved ? (
@@ -432,7 +432,7 @@ export default function AccountSettingsScreen() {
               disabled={isSigningOut}
             />
             {signOutError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {signOutError}
               </ThemedText>
             ) : null}
@@ -443,7 +443,7 @@ export default function AccountSettingsScreen() {
             style={styles.deleteRow}
             accessibilityRole="button">
             <Ionicons name="trash-outline" size={18} color={theme.error} />
-            <ThemedText type="default" style={styles.deleteLabel}>
+            <ThemedText type="default" style={[styles.deleteLabel, { color: theme.error }]}>
               Delete account
             </ThemedText>
           </Pressable>
@@ -511,7 +511,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   error: {
-    color: '#FF6B6B',
     marginTop: Spacing.two,
   },
   deleteRow: {
@@ -523,6 +522,5 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
   },
   deleteLabel: {
-    color: '#FF6B6B',
   },
 });

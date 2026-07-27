@@ -112,7 +112,7 @@ export default function AiGuidanceScreen() {
               maxLength={MAX_QUESTION_LENGTH}
             />
             {error ? (
-              <ThemedText type="small" style={styles.errorText}>
+              <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
                 {error}
               </ThemedText>
             ) : null}
@@ -174,7 +174,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.three,
   },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   center: {

@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/form/primary-button';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useGoals } from '@/lib/goal-context';
 
 const GOAL_OPTIONS = GOAL_TYPES.map((goalType) => ({ slug: goalType.slug, label: goalType.label }));
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: {
-    color: '#FF6B6B',
+    color: Colors.dark.error,
     marginBottom: Spacing.three,
   },
   skipRow: {

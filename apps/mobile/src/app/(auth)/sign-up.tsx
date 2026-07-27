@@ -97,7 +97,7 @@ export default function SignUpScreen() {
       ? theme.accent
       : usernameAvailability === 'idle'
         ? theme.textSecondary
-        : '#FF6B6B';
+        : theme.error;
 
   // 'unknown' (the check itself failed, e.g. a transient network error) is
   // allowed through deliberately — the DB's unique index is still the real
@@ -239,7 +239,7 @@ export default function SignUpScreen() {
             />
 
             {formError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {formError}
               </ThemedText>
             ) : null}
@@ -286,7 +286,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.three,
   },
   linkRow: {

@@ -11,7 +11,7 @@ import { PublishSuccessNotice } from '@/components/form/publish-success-notice';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { usePublishSuccess } from '@/hooks/use-publish-success';
 import { useCreateReport } from '@/lib/use-reports';
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   errorText: {
-    color: '#FF6B6B',
+    color: Colors.dark.error,
     marginTop: Spacing.two,
     marginBottom: Spacing.two,
   },

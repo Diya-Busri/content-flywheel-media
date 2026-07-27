@@ -222,7 +222,7 @@ export default function EditProfileScreen() {
                     </Pressable>
                     {avatarUrl ? (
                       <Pressable onPress={handleAvatarRemove} disabled={isAvatarBusy} hitSlop={8}>
-                        <ThemedText type="small" style={styles.removeText}>
+                        <ThemedText type="small" style={[styles.removeText, { color: theme.error }]}>
                           Remove
                         </ThemedText>
                       </Pressable>
@@ -273,7 +273,7 @@ export default function EditProfileScreen() {
                       </ThemedText>
                     </Pressable>
                     <Pressable onPress={handleBannerRemove} disabled={isBannerBusy} hitSlop={8}>
-                      <ThemedText type="small" style={styles.removeText}>
+                      <ThemedText type="small" style={[styles.removeText, { color: theme.error }]}>
                         Remove
                       </ThemedText>
                     </Pressable>
@@ -312,7 +312,7 @@ export default function EditProfileScreen() {
                   </Pressable>
                   {logoUrl ? (
                     <Pressable onPress={handleLogoRemove} disabled={isLogoBusy} hitSlop={8}>
-                      <ThemedText type="small" style={styles.removeText}>
+                      <ThemedText type="small" style={[styles.removeText, { color: theme.error }]}>
                         Remove
                       </ThemedText>
                     </Pressable>
@@ -453,7 +453,7 @@ export default function EditProfileScreen() {
                       placeholder="Optional"
                     />
                     {linksError ? (
-                      <ThemedText type="small" style={styles.error}>
+                      <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                         {linksError}
                       </ThemedText>
                     ) : null}
@@ -473,7 +473,7 @@ export default function EditProfileScreen() {
             ) : null}
 
             {formError ? (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
                 {formError}
               </ThemedText>
             ) : null}
@@ -580,7 +580,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   removeText: {
-    color: '#FF6B6B',
   },
   linksSection: {
     marginBottom: Spacing.four,
@@ -632,7 +631,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   error: {
-    color: '#FF6B6B',
     marginBottom: Spacing.three,
   },
 });

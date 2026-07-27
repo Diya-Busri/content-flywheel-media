@@ -118,7 +118,7 @@ export default function CommentsScreen() {
             </View>
           ) : loadError ? (
             <View style={styles.center}>
-              <ThemedText type="small" style={styles.errorText}>
+              <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
                 {loadError}
               </ThemedText>
               <PrimaryButton label="Try again" variant="secondary" onPress={refresh} />

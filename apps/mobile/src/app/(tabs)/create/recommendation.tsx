@@ -181,7 +181,7 @@ export default function CreateRecommendationScreen() {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.charCount, reason.length >= MAX_REASON_LENGTH ? styles.charCountAtLimit : null]}>
+            style={[styles.charCount, reason.length >= MAX_REASON_LENGTH ? { color: theme.error } : null]}>
             {reason.length} / {MAX_REASON_LENGTH}
           </ThemedText>
 
@@ -223,13 +223,13 @@ export default function CreateRecommendationScreen() {
           )}
 
           {imageError ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {imageError}
             </ThemedText>
           ) : null}
 
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -272,16 +272,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   charCount: {
     textAlign: 'right',
     marginTop: -Spacing.two,
     marginBottom: Spacing.two,
-  },
-  charCountAtLimit: {
-    color: '#FF6B6B',
   },
   imagePickerButton: {
     flexDirection: 'row',

@@ -7,7 +7,7 @@ import { PrimaryButton } from '@/components/form/primary-button';
 import { TextField } from '@/components/form/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth-context';
 
 export default function LogInScreen() {
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.four,
   },
   error: {
-    color: '#FF6B6B',
+    color: Colors.dark.error,
     marginBottom: Spacing.three,
   },
   helper: {

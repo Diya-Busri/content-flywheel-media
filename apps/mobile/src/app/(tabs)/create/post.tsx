@@ -326,7 +326,7 @@ export default function CreatePostScreen() {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.charCount, caption.length >= MAX_CAPTION_LENGTH ? styles.charCountAtLimit : null]}>
+            style={[styles.charCount, caption.length >= MAX_CAPTION_LENGTH ? { color: theme.error } : null]}>
             {caption.length} / {MAX_CAPTION_LENGTH}
           </ThemedText>
 
@@ -379,7 +379,7 @@ export default function CreatePostScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Remove video"
                     hitSlop={8}>
-                    <ThemedText type="small" style={isSubmitting ? undefined : styles.removeText}>
+                    <ThemedText type="small" style={isSubmitting ? undefined : { color: theme.error }}>
                       Remove
                     </ThemedText>
                   </Pressable>
@@ -426,13 +426,13 @@ export default function CreatePostScreen() {
           )}
 
           {attachmentError ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {attachmentError}
             </ThemedText>
           ) : null}
 
           {error ? (
-            <ThemedText type="small" style={styles.errorText}>
+            <ThemedText type="small" style={[styles.errorText, { color: theme.error }]}>
               {error}
             </ThemedText>
           ) : null}
@@ -490,16 +490,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   errorText: {
-    color: '#FF6B6B',
     marginBottom: Spacing.two,
   },
   charCount: {
     textAlign: 'right',
     marginTop: -Spacing.two,
     marginBottom: Spacing.two,
-  },
-  charCountAtLimit: {
-    color: '#FF6B6B',
   },
   pickerRow: {
     flexDirection: 'row',
@@ -566,9 +562,6 @@ const styles = StyleSheet.create({
   videoActionsButtons: {
     flexDirection: 'row',
     gap: Spacing.three,
-  },
-  removeText: {
-    color: '#FF6B6B',
   },
   audienceRow: {
     flexDirection: 'row',

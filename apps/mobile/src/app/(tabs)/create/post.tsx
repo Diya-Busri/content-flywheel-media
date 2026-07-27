@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
   // net on top of this — with a correctly-shaped box it adds no
   // letterboxing of its own.
   videoPreview: {
-    maxWidth: '100%',
+    width: '100%',
     maxHeight: MAX_VIDEO_PREVIEW_HEIGHT,
     alignSelf: 'center',
     borderRadius: 12,

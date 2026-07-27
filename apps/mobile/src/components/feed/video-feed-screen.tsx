@@ -51,13 +51,17 @@ const SCREEN_HEIGHT = Dimensions.get('window').height;
  * the item off-screen, so a video never keeps playing (and making sound)
  * while the app isn't visible.
  */
-export function VideoFeedScreen() {
+export function VideoFeedScreen({ asMode = false }: { asMode?: boolean } = {}) {
   const { isOnline } = useNetworkStatus();
   const { items, isLoading, isLoadingMore, isRefreshing, hasMore, error, refresh, loadMore, toggleLike, toggleBookmark, shareItem } =
     useVideoFeed();
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
+  // Full-screen paging must snap by the actual container height, not the raw
+  // window height — as a Home mode the tab bar (and switcher) reduce the
+  // available space. Defaults to the window height until first layout.
+  const [containerHeight, setContainerHeight] = useState(SCREEN_HEIGHT);
 
   const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedPost>[] }) => {
     const firstViewable = viewableItems.find((token) => token.isViewable);
@@ -74,7 +78,7 @@ export function VideoFeedScreen() {
   if (isLoading) {
     return (
       <ThemedView style={styles.flex}>
-        <CloseButton />
+        {asMode ? null : <CloseButton />}
         <View style={styles.center}>
           <ActivityIndicator size="large" />
         </View>
@@ -85,7 +89,7 @@ export function VideoFeedScreen() {
   if (error && items.length === 0) {
     return (
       <ThemedView style={styles.flex}>
-        <CloseButton />
+        {asMode ? null : <CloseButton />}
         <FeedErrorState message={error} onRetry={refresh} />
       </ThemedView>
     );
@@ -94,7 +98,7 @@ export function VideoFeedScreen() {
   if (items.length === 0) {
     return (
       <ThemedView style={styles.flex}>
-        <CloseButton />
+        {asMode ? null : <CloseButton />}
         <View style={styles.center}>
           <ThemedText type="default" themeColor="textSecondary">
             No videos yet.
@@ -105,13 +109,15 @@ export function VideoFeedScreen() {
   }
 
   return (
-    <ThemedView style={styles.flex}>
+    <ThemedView style={styles.flex} onLayout={(event) => setContainerHeight(event.nativeEvent.layout.height)}>
       <FlashList
         data={items}
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => (
           <VideoFeedCard
             post={item}
+            cellHeight={containerHeight}
+            asMode={asMode}
             isActive={isAppActive && item.id === activeId}
             onToggleLike={() => toggleLike(item.id)}
             onToggleBookmark={() => toggleBookmark(item.id)}
@@ -121,7 +127,7 @@ export function VideoFeedScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 95 }}
         pagingEnabled
-        snapToInterval={SCREEN_HEIGHT}
+        snapToInterval={containerHeight}
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}
         onEndReached={isOnline ? loadMore : undefined}
@@ -130,17 +136,17 @@ export function VideoFeedScreen() {
         onRefresh={isOnline ? refresh : undefined}
         ListFooterComponent={
           isLoadingMore ? (
-            <View style={styles.footer}>
+            <View style={[styles.footer, { height: containerHeight }]}>
               <ActivityIndicator size="small" color="#fff" />
             </View>
           ) : error ? (
-            <View style={styles.footer}>
+            <View style={[styles.footer, { height: containerHeight }]}>
               <ThemedText type="small" style={styles.footerError} onPress={loadMore}>
                 Couldn&apos;t load more videos — tap to retry
               </ThemedText>
             </View>
           ) : !isRefreshing && !hasMore ? (
-            <View style={styles.footer}>
+            <View style={[styles.footer, { height: containerHeight }]}>
               <ThemedText type="small" style={styles.footerCaughtUp}>
                 You&apos;re all caught up
               </ThemedText>
@@ -169,7 +175,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   footer: {
-    height: SCREEN_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },

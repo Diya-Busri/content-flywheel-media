@@ -23,7 +23,7 @@ import { FeedItemCard } from './feed-item-card';
 import { GoalOnboardingBanner } from './goal-onboarding-banner';
 import { NewPostsBanner } from './new-posts-banner';
 
-export function FeedScreen() {
+export function FeedScreen({ asMode = false }: { asMode?: boolean } = {}) {
   const theme = useTheme();
   const { isOnline } = useNetworkStatus();
   const { profile } = useAuth();
@@ -83,7 +83,7 @@ export function FeedScreen() {
   if (isLoading) {
     return (
       <ThemedView style={styles.flex}>
-        <SafeAreaView style={styles.flex} edges={['top']}>
+        <SafeAreaView style={styles.flex} edges={asMode ? [] : ['top']}>
           <View style={styles.skeletonStack}>
             <FeedCardSkeleton />
             <FeedCardSkeleton />
@@ -112,7 +112,7 @@ export function FeedScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex} edges={['top']}>
+      <SafeAreaView style={styles.flex} edges={asMode ? [] : ['top']}>
         {newPostsAvailable ? <NewPostsBanner onPress={refresh} /> : null}
         {showGoalBanner ? (
           <GoalOnboardingBanner

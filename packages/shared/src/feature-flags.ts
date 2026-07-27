@@ -33,6 +33,11 @@ export const FEATURE_FLAGS = {
   // links to this route; this flag governs the route's own gate, not its
   // discoverability.
   video_feed_v1: false,
+  // Coexistence Home (Slice 1) — gates making Home the single owning screen
+  // with a Discover/Following mode switcher (the immersive feed = Discover
+  // mode, the card feed = Following mode). Off by default: with this false,
+  // Home renders the card FeedScreen exactly as before.
+  home_feed_modes_v1: false,
   // Task 5.2 — gates the "current direction" card at the top of the Home
   // feed (feed-screen.tsx). Off by default: with this false, Home is
   // unchanged from before Task 5.2 — useCurrentDirection never even

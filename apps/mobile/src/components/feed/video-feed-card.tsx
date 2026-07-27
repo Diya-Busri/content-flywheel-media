@@ -24,12 +24,16 @@ const SCREEN_HEIGHT = Dimensions.get('window').height;
 export function VideoFeedCard({
   post,
   isActive,
+  cellHeight = SCREEN_HEIGHT,
+  asMode = false,
   onToggleLike,
   onToggleBookmark,
   onShare,
 }: {
   post: FeedPost;
   isActive: boolean;
+  cellHeight?: number;
+  asMode?: boolean;
   onToggleLike: () => void;
   onToggleBookmark: () => void;
   onShare: () => void;
@@ -38,7 +42,7 @@ export function VideoFeedCard({
   const item = post.media[0];
 
   return (
-    <View style={styles.cell}>
+    <View style={[styles.cell, { height: cellHeight }]}>
       <VideoMedia
         url={item?.url ?? null}
         posterUrl={item?.poster_url ?? null}
@@ -47,16 +51,18 @@ export function VideoFeedCard({
         variant="fullscreen"
       />
 
-      <View style={[styles.topBar, { paddingTop: insets.top + Spacing.two }]} pointerEvents="box-none">
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Close video feed"
-          hitSlop={8}
-          style={styles.backButton}>
-          <Ionicons name="close" size={26} color="#fff" />
-        </Pressable>
-      </View>
+      {asMode ? null : (
+        <View style={[styles.topBar, { paddingTop: insets.top + Spacing.two }]} pointerEvents="box-none">
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close video feed"
+            hitSlop={8}
+            style={styles.backButton}>
+            <Ionicons name="close" size={26} color="#fff" />
+          </Pressable>
+        </View>
+      )}
 
       <View style={[styles.bottomOverlay, { paddingBottom: insets.bottom + Spacing.four }]} pointerEvents="box-none">
         <View style={styles.authorRow}>
@@ -92,7 +98,6 @@ export function VideoFeedCard({
 const styles = StyleSheet.create({
   cell: {
     width: '100%',
-    height: SCREEN_HEIGHT,
     backgroundColor: '#000',
   },
   topBar: {

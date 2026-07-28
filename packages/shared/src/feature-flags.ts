@@ -28,12 +28,13 @@ export const FEATURE_FLAGS = {
   // (video_feed_v1) remains a separate feature and stays off.
   video_posts_v1: true,
   // Task 4.3 — gates the dedicated full-screen video feed route itself
-  // (app/video-feed.tsx). Off by default: with this false the route
-  // renders nothing reachable, regardless of whether a caller navigates to
-  // it directly. Task 4.4 decides how (or whether) the rest of the app
-  // links to this route; this flag governs the route's own gate, not its
-  // discoverability.
-  video_feed_v1: false,
+  // (app/video-feed.tsx) and its entry point from Discover (discover.tsx).
+  // Enabled: the immersive VideoFeedScreen is now live and reachable — the
+  // Discover screen links to it, the route renders instead of redirecting,
+  // and get_video_feed drives vertical playback with likes/comments/share.
+  // home_feed_modes_v1 (making the immersive feed a Home mode) remains a
+  // separate feature and stays off.
+  video_feed_v1: true,
   // Coexistence Home (Slice 1) — gates making Home the single owning screen
   // with a Discover/Following mode switcher (the immersive feed = Discover
   // mode, the card feed = Following mode). Off by default: with this false,

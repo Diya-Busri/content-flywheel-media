@@ -1,15 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { formatCount } from '@feedforward/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-
-function formatCount(count: number): string {
-  if (count < 1000) return String(count);
-  if (count < 1_000_000) return `${(count / 1000).toFixed(count % 1000 >= 100 ? 1 : 0)}K`;
-  return `${(count / 1_000_000).toFixed(1)}M`;
-}
 
 /**
  * The sibling of EngagementRow for non-like kinds — no like, no share, no

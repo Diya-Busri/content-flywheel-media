@@ -14,11 +14,10 @@ export function cn(...inputs: ClassValue[]): string {
   return out.join(" ");
 }
 
-export function formatCount(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(value % 1_000 === 0 ? 0 : 1)}K`;
-  return String(value);
-}
+// Canonical compact-count formatter now lives in @feedforward/shared (the
+// mobile implementation, which ships in the real product, is the canonical
+// one). Re-exported here so existing `@/lib/utils` call sites are unchanged.
+export { formatCount } from "@feedforward/shared";
 
 export function timeAgo(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();

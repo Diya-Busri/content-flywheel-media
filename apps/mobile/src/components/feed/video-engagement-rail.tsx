@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { Engageable } from '@feedforward/shared';
+import { formatCount, type Engageable } from '@feedforward/shared';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -7,12 +7,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
-
-function formatCount(count: number): string {
-  if (count < 1000) return String(count);
-  if (count < 1_000_000) return `${(count / 1000).toFixed(count % 1000 >= 100 ? 1 : 0)}K`;
-  return `${(count / 1_000_000).toFixed(1)}M`;
-}
 
 /**
  * Immersive vertical engagement rail for the full-screen video card (Slice 2B)

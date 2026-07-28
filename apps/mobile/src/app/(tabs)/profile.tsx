@@ -123,6 +123,9 @@ export default function ProfileScreen() {
 
         {AVATAR_UI_ENABLED && links.length > 0 ? (
           <View style={styles.linksList}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              Offers
+            </ThemedText>
             {links.map((link) => (
               <Pressable
                 key={link.id}

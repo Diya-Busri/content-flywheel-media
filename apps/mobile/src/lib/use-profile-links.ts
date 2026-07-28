@@ -72,7 +72,7 @@ export function useProfileLinks() {
       .eq('profile_id', userId)
       .order('position', { ascending: true });
     if (fetchError) {
-      setError(friendlyError(fetchError, 'Could not load your links.'));
+      setError(friendlyError(fetchError, 'Could not load your offers.'));
       setIsLoading(false);
       return;
     }
@@ -88,12 +88,12 @@ export function useProfileLinks() {
     async (input: { url: string; label?: string }): Promise<ActionResult> => {
       if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
       if (links.length >= MAX_LINKS) {
-        return { ok: false, error: `You can only add up to ${MAX_LINKS} links.` };
+        return { ok: false, error: `You can only add up to ${MAX_LINKS} offers.` };
       }
 
       const parsed = profileLinkSchema.safeParse(input);
       if (!parsed.success) {
-        return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid link.' };
+        return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid offer.' };
       }
 
       // Strictly greater than any existing position, not links.length —
@@ -115,7 +115,7 @@ export function useProfileLinks() {
       // The 5-link cap's real enforcement is profile_links_enforce_max_five
       // (server-side, unconditional) — the length check above is a fast
       // client-side pre-check, not the source of truth.
-      if (insertError) return { ok: false, error: friendlyError(insertError, 'Could not add link.') };
+      if (insertError) return { ok: false, error: friendlyError(insertError, 'Could not add offer.') };
       setLinks((prev) => [...prev, data as ProfileLink]);
       return { ok: true };
     },
@@ -131,7 +131,7 @@ export function useProfileLinks() {
       const { error: deleteError } = await supabase.from('profile_links').delete().eq('id', id);
       if (deleteError) {
         setLinks(previous);
-        return { ok: false, error: friendlyError(deleteError, 'Could not remove link.') };
+        return { ok: false, error: friendlyError(deleteError, 'Could not remove offer.') };
       }
       return { ok: true };
     },
@@ -160,12 +160,44 @@ export function useProfileLinks() {
 
       if (errorA || errorB) {
         setLinks(previous);
-        return { ok: false, error: friendlyError(errorA ?? errorB, 'Could not reorder links.') };
+        return { ok: false, error: friendlyError(errorA ?? errorB, 'Could not reorder offers.') };
       }
       return { ok: true };
     },
     [userId, links]
   );
 
-  return { links, isLoading, error, addLink, removeLink, moveLink };
+  // Edits an existing link's url/label in place. Same validation as addLink
+  // (profileLinkSchema) and the same direct, self-only-RLS-gated update
+  // moveLink already uses for `position` — profile_links keeps a table-wide
+  // UPDATE grant + a whole-row `auth.uid() = profile_id` policy, so no RPC or
+  // grant change is needed. Optimistic, with rollback on failure like the
+  // other mutations here.
+  const updateLink = useCallback(
+    async (id: string, input: { url: string; label?: string }): Promise<ActionResult> => {
+      if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
+
+      const parsed = profileLinkSchema.safeParse(input);
+      if (!parsed.success) {
+        return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid offer.' };
+      }
+
+      const nextLabel = parsed.data.label ?? null;
+      const previous = links;
+      setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, url: parsed.data.url, label: nextLabel } : l)));
+
+      const { error: updateError } = await supabase
+        .from('profile_links')
+        .update({ url: parsed.data.url, label: nextLabel })
+        .eq('id', id);
+      if (updateError) {
+        setLinks(previous);
+        return { ok: false, error: friendlyError(updateError, 'Could not save your changes.') };
+      }
+      return { ok: true };
+    },
+    [userId, links]
+  );
+
+  return { links, isLoading, error, addLink, updateLink, removeLink, moveLink };
 }

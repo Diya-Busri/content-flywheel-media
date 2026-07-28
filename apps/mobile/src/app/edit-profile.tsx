@@ -35,7 +35,7 @@ export default function EditProfileScreen() {
   const { uploadAvatar, removeAvatar } = useAvatar();
   const { uploadBanner, removeBanner } = useBanner();
   const { uploadBrandLogo, removeBrandLogo } = useBrandLogo();
-  const { links, addLink, removeLink, moveLink } = useProfileLinks();
+  const { links, addLink, updateLink, removeLink, moveLink } = useProfileLinks();
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');
@@ -50,6 +50,9 @@ export default function EditProfileScreen() {
   const [newLinkLabel, setNewLinkLabel] = useState('');
   const [linksError, setLinksError] = useState<string | null>(null);
   const [isAddingLink, setIsAddingLink] = useState(false);
+  // When set, the shared offer form edits this offer instead of adding a new
+  // one — the same "one composer, two modes" pattern the comments screen uses.
+  const [editingLinkId, setEditingLinkId] = useState<string | null>(null);
   const { isOnline } = useNetworkStatus();
   const { isShowingSuccess, showSuccess } = usePublishSuccess();
 
@@ -136,17 +139,46 @@ export default function EditProfileScreen() {
     setNewLinkLabel('');
   }
 
+  function handleStartEditLink(link: { id: string; url: string; label: string | null }) {
+    setEditingLinkId(link.id);
+    setNewLinkUrl(link.url);
+    setNewLinkLabel(link.label ?? '');
+    setLinksError(null);
+  }
+
+  function handleCancelEditLink() {
+    setEditingLinkId(null);
+    setNewLinkUrl('');
+    setNewLinkLabel('');
+    setLinksError(null);
+  }
+
+  async function handleUpdateLink() {
+    if (!editingLinkId) return;
+    setLinksError(null);
+    setIsAddingLink(true);
+    const result = await updateLink(editingLinkId, { url: newLinkUrl, label: newLinkLabel });
+    setIsAddingLink(false);
+    if (!result.ok) {
+      setLinksError(result.error);
+      return;
+    }
+    setEditingLinkId(null);
+    setNewLinkUrl('');
+    setNewLinkLabel('');
+  }
+
   async function handleRemoveLink(id: string) {
     const result = await removeLink(id);
     if (!result.ok) {
-      Alert.alert('Could not remove link', result.error);
+      Alert.alert('Could not remove offer', result.error);
     }
   }
 
   async function handleMoveLink(id: string, direction: 'up' | 'down') {
     const result = await moveLink(id, direction);
     if (!result.ok) {
-      Alert.alert('Could not reorder links', result.error);
+      Alert.alert('Could not reorder offers', result.error);
     }
   }
 
@@ -394,7 +426,7 @@ export default function EditProfileScreen() {
             {AVATAR_UI_ENABLED ? (
               <View style={styles.linksSection}>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.linksSectionTitle}>
-                  Links
+                  Offers
                 </ThemedText>
 
                 {links.map((link, index) => (
@@ -414,31 +446,34 @@ export default function EditProfileScreen() {
                         onPress={() => handleMoveLink(link.id, 'up')}
                         disabled={index === 0}
                         hitSlop={8}
-                        accessibilityLabel="Move link up">
+                        accessibilityLabel="Move offer up">
                         <Ionicons name="chevron-up" size={18} color={index === 0 ? theme.border : theme.text} />
                       </Pressable>
                       <Pressable
                         onPress={() => handleMoveLink(link.id, 'down')}
                         disabled={index === links.length - 1}
                         hitSlop={8}
-                        accessibilityLabel="Move link down">
+                        accessibilityLabel="Move offer down">
                         <Ionicons
                           name="chevron-down"
                           size={18}
                           color={index === links.length - 1 ? theme.border : theme.text}
                         />
                       </Pressable>
-                      <Pressable onPress={() => handleRemoveLink(link.id)} hitSlop={8} accessibilityLabel="Remove link">
+                      <Pressable onPress={() => handleStartEditLink(link)} hitSlop={8} accessibilityLabel="Edit offer">
+                        <Ionicons name="pencil" size={18} color={theme.text} />
+                      </Pressable>
+                      <Pressable onPress={() => handleRemoveLink(link.id)} hitSlop={8} accessibilityLabel="Remove offer">
                         <Ionicons name="trash-outline" size={18} color={theme.error} />
                       </Pressable>
                     </View>
                   </View>
                 ))}
 
-                {links.length < MAX_LINKS ? (
+                {editingLinkId || links.length < MAX_LINKS ? (
                   <View style={styles.addLinkForm}>
                     <TextField
-                      label="Add a link"
+                      label="Offer link"
                       value={newLinkUrl}
                       onChangeText={setNewLinkUrl}
                       placeholder="https://example.com"
@@ -447,7 +482,7 @@ export default function EditProfileScreen() {
                       keyboardType="url"
                     />
                     <TextField
-                      label="Label"
+                      label="Offer name"
                       value={newLinkLabel}
                       onChangeText={setNewLinkLabel}
                       placeholder="Optional"
@@ -457,16 +492,35 @@ export default function EditProfileScreen() {
                         {linksError}
                       </ThemedText>
                     ) : null}
-                    <PrimaryButton
-                      label="Add link"
-                      variant="secondary"
-                      onPress={handleAddLink}
-                      isLoading={isAddingLink}
-                    />
+                    {editingLinkId ? (
+                      <>
+                        <PrimaryButton
+                          label="Save offer"
+                          variant="secondary"
+                          onPress={handleUpdateLink}
+                          isLoading={isAddingLink}
+                        />
+                        <Pressable
+                          onPress={handleCancelEditLink}
+                          accessibilityRole="button"
+                          style={{ alignItems: 'center', paddingVertical: Spacing.two }}>
+                          <ThemedText type="small" themeColor="textSecondary">
+                            Cancel
+                          </ThemedText>
+                        </Pressable>
+                      </>
+                    ) : (
+                      <PrimaryButton
+                        label="Add offer"
+                        variant="secondary"
+                        onPress={handleAddLink}
+                        isLoading={isAddingLink}
+                      />
+                    )}
                   </View>
                 ) : (
                   <ThemedText type="small" themeColor="textSecondary">
-                    You&apos;ve reached the {MAX_LINKS}-link limit.
+                    You&apos;ve reached the {MAX_LINKS}-offer limit.
                   </ThemedText>
                 )}
               </View>

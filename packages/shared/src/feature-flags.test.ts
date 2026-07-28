@@ -7,7 +7,7 @@ import { FEATURE_FLAGS, isFeatureEnabled } from "./feature-flags";
 // "defaults to disabled" check below. Add a flag here only when its
 // feature has genuinely shipped — this list is not a substitute for
 // reverting a flag after temporary testing.
-const SHIPPED_FLAGS: (keyof typeof FEATURE_FLAGS)[] = ["profile_customisation_v1"];
+const SHIPPED_FLAGS: (keyof typeof FEATURE_FLAGS)[] = ["profile_customisation_v1", "video_posts_v1"];
 
 describe("isFeatureEnabled", () => {
   it("defaults every non-shipped flag to disabled", () => {

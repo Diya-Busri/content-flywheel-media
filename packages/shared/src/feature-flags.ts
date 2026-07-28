@@ -22,10 +22,11 @@ export const FEATURE_FLAGS = {
   profile_customisation_v1: true,
   // Task 3.2 — gates the record/select-video entry point: the Create
   // hub's Post-row description text, and the record/select-video controls
-  // inside create/post.tsx. Off by default: with this false the app is
-  // unchanged from before Task 3.2 — the hub's Post row describes text/
-  // photo only, and the composer exposes no video control at all.
-  video_posts_v1: false,
+  // inside create/post.tsx. Enabled: video record/select, preview, caption,
+  // and publish (with stage-based upload progress) are now live end-to-end,
+  // publishing into the existing feed. The dedicated video feed
+  // (video_feed_v1) remains a separate feature and stays off.
+  video_posts_v1: true,
   // Task 4.3 — gates the dedicated full-screen video feed route itself
   // (app/video-feed.tsx). Off by default: with this false the route
   // renders nothing reachable, regardless of whether a caller navigates to

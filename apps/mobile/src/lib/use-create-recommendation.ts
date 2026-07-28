@@ -23,6 +23,10 @@ export type PickedRecommendationImage = {
    * Storage doesn't need a "real" extension to serve the object correctly,
    * this is only for a tidier storage path. */
   extension: string;
+  /** The picker's reported MIME type, carried so the upload can set an
+   * accurate contentType without a Blob (React Native conformance — see the
+   * upload below). Null when the picker doesn't report one. */
+  mimeType: string | null;
 };
 
 /**
@@ -72,6 +76,7 @@ export async function pickRecommendationImage(): Promise<PickRecommendationImage
         width: asset.width,
         height: asset.height,
         extension: extensionMatch?.[1]?.toLowerCase() ?? 'jpg',
+        mimeType: asset.mimeType ?? null,
       },
     };
   } catch (error) {
@@ -129,10 +134,15 @@ export function useCreateRecommendation() {
         id = Crypto.randomUUID();
         const path = `${userId}/${id}/image.${image.extension}`;
         const response = await fetch(image.uri);
-        const blob = await response.blob();
+        // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+        // FormData uploads "do not work as intended" on React Native and to upload
+        // an ArrayBuffer instead. The picker's asset.mimeType (carried on the
+        // picked image) remains the content type — only the body representation
+        // changes.
+        const body = await response.arrayBuffer();
         const { error: uploadError } = await supabase.storage
           .from('recommendation-media')
-          .upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+          .upload(path, body, { contentType: image.mimeType || 'image/jpeg' });
         if (uploadError) return { ok: false, error: friendlyError(uploadError, 'Could not upload image.') };
         imagePath = path;
         imageWidth = image.width;

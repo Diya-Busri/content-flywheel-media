@@ -23,6 +23,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSearch } from '@/lib/use-search';
+import { useSuggestedAccounts } from '@/lib/use-suggested-accounts';
 
 // Task 4.4 — gates the drill-in row into the dedicated video feed. Off by
 // default: with this false the row is absent entirely, not present-but-
@@ -69,6 +70,10 @@ export default function DiscoverScreen() {
     hasBrowsed,
     retryBrowse,
   } = useSearch();
+  // People-discovery module of the V1 Discover hub — a screen-scoped fetch
+  // over the existing get_suggested_accounts RPC, independent of Home's
+  // feed-context copy (see use-suggested-accounts.ts).
+  const { accounts: suggestedAccounts } = useSuggestedAccounts();
 
   const hasQuery = query.trim().length > 0;
   const hasResults = people.length > 0 || content.length > 0 || communities.length > 0;
@@ -192,6 +197,24 @@ export default function DiscoverScreen() {
                   <ThemedText type="small" themeColor="textSecondary" style={styles.offlineBannerText}>
                     You&apos;re offline. Results below may be out of date.
                   </ThemedText>
+                </View>
+              ) : null}
+              {/* V1 Discover hub — the people-discovery module, above Browse
+                  so "who to follow" leads the hub. Shown only when there are
+                  suggestions (mirrors FeedEmptyState's own present-or-absent
+                  posture); a failed/empty/offline fetch simply omits it, and
+                  the hub's existing offline banner above still applies.
+                  Navigate-only PersonResultRow reuse — no follow affordance,
+                  since the follow-capable row is private to feed-empty-state
+                  and coupled to Home's feed-context. */}
+              {suggestedAccounts.length > 0 ? (
+                <View style={styles.section}>
+                  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
+                    Suggested accounts
+                  </ThemedText>
+                  {suggestedAccounts.map((account) => (
+                    <PersonResultRow key={account.id} profile={account} />
+                  ))}
                 </View>
               ) : null}
               <View style={styles.section}>

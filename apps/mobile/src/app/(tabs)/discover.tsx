@@ -135,22 +135,6 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        <Surface
-          onPress={() => router.push('/ai-guidance')}
-          accessibilityLabel="Ask for guidance"
-          style={styles.guidanceRow}>
-          <View style={[styles.guidanceIconCircle, { backgroundColor: theme.backgroundSelected }]}>
-            <Ionicons name="sparkles-outline" size={18} color={theme.accent} />
-          </View>
-          <View style={styles.guidanceText}>
-            <ThemedText type="smallBold">Ask for guidance</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Get a quick pointer on your goals, what to post, and more.
-            </ThemedText>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-        </Surface>
-
         {VIDEO_FEED_ENABLED ? (
           <Surface
             onPress={() => router.push('/video-feed')}

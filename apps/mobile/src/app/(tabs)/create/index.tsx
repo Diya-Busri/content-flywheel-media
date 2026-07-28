@@ -164,6 +164,32 @@ export default function CreateHubScreen() {
               <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
             </Pressable>
           ))}
+
+          {/* Not a creatable kind (so deliberately outside SECONDARY_ITEM_TYPES
+              and its /create/* route union) — a compose-assist that answers
+              "what should I make?", relocated here from Discover where it was
+              off-purpose. Same row idiom, unchanged /ai-guidance route and
+              behaviour. */}
+          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
+            Not sure what to share?
+          </ThemedText>
+
+          <Pressable
+            onPress={() => router.push('/ai-guidance')}
+            accessibilityRole="button"
+            accessibilityLabel="Ask for guidance"
+            style={[styles.row, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+            <View style={[styles.iconCircle, { backgroundColor: theme.backgroundSelected }]}>
+              <Ionicons name="sparkles-outline" size={22} color={theme.accent} />
+            </View>
+            <View style={styles.rowText}>
+              <ThemedText type="smallBold">Ask for guidance</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Get a quick pointer on your goals, what to post, and more.
+              </ThemedText>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+          </Pressable>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>

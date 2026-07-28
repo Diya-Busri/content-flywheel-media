@@ -179,10 +179,12 @@ function RootNavigator() {
         <Stack.Screen name="my-communities" options={{ headerShown: true, title: 'My communities' }} />
         <Stack.Screen name="create-community" options={{ headerShown: true, title: 'New community' }} />
         <Stack.Screen name="community/[id]" options={{ headerShown: true, title: 'Community' }} />
-        {/* Task 4.4 — modal presentation, no native header: the screen
-            (video-feed.tsx -> VideoFeedScreen -> VideoFeedCard) already owns
-            its own full-screen UI and close (X) control. */}
-        <Stack.Screen name="video-feed" options={{ presentation: 'modal', headerShown: false }} />
+        {/* Task 4.4 — full-screen modal presentation, no native header: the
+            screen (video-feed.tsx -> VideoFeedScreen -> VideoFeedCard) already
+            owns its own full-screen UI and close (X) control. fullScreenModal
+            (not 'modal') so the immersive feed covers the entire viewport on
+            iOS rather than the inset page-sheet 'modal' renders there. */}
+        <Stack.Screen name="video-feed" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack.Protected>
 
       {/* Not wrapped in Stack.Protected: legal documents must be readable

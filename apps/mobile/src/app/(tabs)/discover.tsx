@@ -35,6 +35,13 @@ const VIDEO_FEED_ENABLED = isFeatureEnabled('video_feed_v1');
 // default: with this false, useSearch() never requests communities at
 // all, and Discover is unchanged from before Phase 13.
 const DISCOVERY_V2_ENABLED = isFeatureEnabled('discovery_v2');
+// Browse is a hub *preview*, not a feed — it shows only the top few ranked
+// items from get_opportunity_feed's (unchanged) first page so it reads as a
+// module snippet alongside Suggested Accounts, never a second feed. No
+// expand/See-all/new screen: the ranking surfaces the best candidates, and
+// Search + refresh remain the exhaustive paths (a dedicated Browse screen is
+// future, out-of-scope work).
+const BROWSE_PREVIEW_COUNT = 3;
 
 /**
  * Replaces the old static placeholder — basic search over people and
@@ -221,7 +228,7 @@ export default function DiscoverScreen() {
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
                   Browse
                 </ThemedText>
-                {browseItems.map((item) => (
+                {browseItems.slice(0, BROWSE_PREVIEW_COUNT).map((item) => (
                   <FeedItemCard key={item.id} item={item} isActive={false} onDeleted={retryBrowse} />
                 ))}
               </View>

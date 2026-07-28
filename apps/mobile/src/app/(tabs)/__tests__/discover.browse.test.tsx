@@ -101,3 +101,24 @@ test('shows a stale-results banner when offline with an already-loaded browse li
   expect(view.getByText(/Results below may be out of date/)).toBeTruthy();
   expect(view.getByText('item:opp-1')).toBeTruthy();
 });
+
+test('renders at most a fixed preview of browse items, not the full list', async () => {
+  mockUseSearchValue = {
+    ...BASE_MOCK,
+    hasBrowsed: true,
+    browseItems: [
+      { id: 'b1', kind: 'opportunity' },
+      { id: 'b2', kind: 'recommendation' },
+      { id: 'b3', kind: 'help_request' },
+      { id: 'b4', kind: 'poll' },
+      { id: 'b5', kind: 'offer' },
+    ],
+  };
+  const view = await render(<DiscoverScreen />);
+  // Preview cap is 3 — the first three render, the rest do not.
+  expect(view.getByText('item:b1')).toBeTruthy();
+  expect(view.getByText('item:b2')).toBeTruthy();
+  expect(view.getByText('item:b3')).toBeTruthy();
+  expect(view.queryByText('item:b4')).toBeNull();
+  expect(view.queryByText('item:b5')).toBeNull();
+});

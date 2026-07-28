@@ -6,6 +6,7 @@ import { useNetworkStatus } from '@/hooks/use-network-status';
 import type { ActionResult } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { mapRpcRowToFeedItem, resolveMediaUrls, type FeedItemRpcRow } from '@/lib/feed-item-mapping';
+import { notifyLikeWriteFailed } from '@/lib/notify-like-failed';
 import { applyOptimisticToggle } from '@/lib/optimistic-toggle';
 import { supabase } from '@/lib/supabase';
 import { useLikeBookmark } from '@/lib/use-like-bookmark';
@@ -157,7 +158,7 @@ export function useVideoFeed() {
       const target = items.find((post) => post.id === postId);
       if (!target) return { ok: false, error: 'Post not found.' };
 
-      return applyOptimisticToggle({
+      const result = await applyOptimisticToggle({
         currentValue: target.liked,
         applyOptimistic: (next) => {
           setItems((prev) =>
@@ -168,6 +169,11 @@ export function useVideoFeed() {
         },
         mutate: (next) => (next ? like(postId) : unlike(postId)),
       });
+      // Rollback already happened inside applyOptimisticToggle; this only
+      // surfaces the failure the call site would otherwise discard. Success
+      // leaves the optimistic state untouched and shows nothing.
+      if (!result.ok) notifyLikeWriteFailed();
+      return result;
     },
     [items, userId, like, unlike, isOnline]
   );

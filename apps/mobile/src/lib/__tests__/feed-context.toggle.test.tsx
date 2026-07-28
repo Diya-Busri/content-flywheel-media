@@ -1,11 +1,12 @@
 /// <reference types="jest" />
 import type { FeedItem } from '@feedforward/shared';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { Alert, Pressable, Text } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
 import { FeedProvider, useFeed } from '../feed-context';
+import { resetLikeWriteFailedAlertForTests } from '../notify-like-failed';
 
 // Only variables prefixed with "mock" may be referenced inside a
 // jest.mock() factory (Jest hoists jest.mock calls above other
@@ -152,6 +153,7 @@ async function renderHarness() {
 test('a successful like increments the count and remains applied', async () => {
   const { table } = mockTable();
   mockFrom.mockReturnValue(table);
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
   const view = await renderHarness();
   await fireEvent.press(view.getByTestId('toggle-like'));
@@ -160,12 +162,16 @@ test('a successful like increments the count and remains applied', async () => {
   expect(view.getByTestId('post-like-count').props.children).toBe(6);
   expect(mockFrom).toHaveBeenCalledWith('likes');
   expect(table.insert).toHaveBeenCalledWith({ post_id: 'post-1', user_id: 'user-1' });
+  // A successful like never surfaces the failure alert.
+  expect(alertSpy).not.toHaveBeenCalled();
 });
 
-test('a failed like restores the previous liked state and count', async () => {
+test('a failed like restores the previous liked state and count, and surfaces a single alert', async () => {
+  resetLikeWriteFailedAlertForTests();
   const { table } = mockTable();
   table.insert.mockImplementationOnce(() => delayedError('like rejected'));
   mockFrom.mockReturnValue(table);
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
   const view = await renderHarness();
   // fireEvent.press awaits RNTL's own async act internally, which flushes
@@ -180,6 +186,9 @@ test('a failed like restores the previous liked state and count', async () => {
   await waitFor(() => expect(view.getByTestId('post-liked').props.children).toBe('false'));
   expect(view.getByTestId('post-like-count').props.children).toBe(5);
   expect(table.insert).toHaveBeenCalledWith({ post_id: 'post-1', user_id: 'user-1' });
+  // New: the failure is now surfaced to the user (exactly once).
+  expect(alertSpy).toHaveBeenCalledTimes(1);
+  expect(alertSpy).toHaveBeenCalledWith("Couldn't save your like", 'Please try again.', expect.any(Array), expect.any(Object));
 });
 
 test('a successful unlike decrements the count and remains applied', async () => {

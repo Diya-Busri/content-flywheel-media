@@ -7,6 +7,7 @@ import { useNetworkStatus } from '@/hooks/use-network-status';
 import type { ActionResult } from '@/lib/auth-context';
 import { useAuth } from '@/lib/auth-context';
 import { mapRpcRowToFeedItem, resolveMediaUrls, type FeedItemRpcRow } from '@/lib/feed-item-mapping';
+import { notifyLikeWriteFailed } from '@/lib/notify-like-failed';
 import { supabase } from '@/lib/supabase';
 import { useFollowAccount } from '@/lib/use-follow';
 import { useLikeBookmark } from '@/lib/use-like-bookmark';
@@ -370,6 +371,9 @@ export function FeedProvider({ children }: { children: ReactNode }) {
                 : item
             )
           );
+          // Optimistic state is already rolled back above; this only adds the
+          // missing user feedback the call site would otherwise swallow.
+          notifyLikeWriteFailed();
           return result;
         }
         return { ok: true };

@@ -42,26 +42,45 @@ export default function CommentsScreen() {
     refresh,
     loadMore,
     addComment,
+    editComment,
     deleteComment,
     toggleAcknowledgment,
   } = useComments(feedItemId ?? null);
 
   const { isOnline } = useNetworkStatus();
 
-  const canPost = draft.trim().length > 0 && !isSubmitting && isOnline;
+  // The composer doubles as the editor: when editingId is set, submitting
+  // saves an edit to that comment instead of posting a new one. Reusing the
+  // single composer keeps one validated text-entry path rather than a
+  // parallel editing UI in each row.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const canSubmit = draft.trim().length > 0 && !isSubmitting && isOnline;
 
-  async function handlePost() {
+  function handleStartEdit(comment: Comment) {
+    setEditingId(comment.id);
+    setDraft(comment.body);
+    setError(null);
+  }
+
+  function handleCancelEdit() {
+    setEditingId(null);
+    setDraft('');
+    setError(null);
+  }
+
+  async function handleSubmit() {
     if (draft.trim().length === 0 || isSubmitting) return;
     setError(null);
     if (!isOnline) {
       setError("You're offline. Connect to the internet to comment.");
       return;
     }
-    const result = await addComment(draft);
+    const result = editingId ? await editComment(editingId, draft) : await addComment(draft);
     if (!result.ok) {
       setError(result.error);
       return;
     }
+    setEditingId(null);
     setDraft('');
   }
 
@@ -81,26 +100,38 @@ export default function CommentsScreen() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+          {editingId ? (
+            <View style={styles.editingBar}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Editing your comment
+              </ThemedText>
+              <Pressable onPress={handleCancelEdit} accessibilityRole="button" accessibilityLabel="Cancel editing">
+                <ThemedText type="small" style={{ color: theme.accent }}>
+                  Cancel
+                </ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
           <View style={[styles.composer, { borderColor: theme.border }]}>
             <TextInput
               value={draft}
               onChangeText={setDraft}
-              placeholder="Write a comment..."
+              placeholder={editingId ? 'Edit your comment...' : 'Write a comment...'}
               placeholderTextColor={theme.textSecondary}
               style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
               multiline
               maxLength={MAX_COMMENT_LENGTH}
             />
             <Pressable
-              onPress={handlePost}
-              disabled={!canPost}
+              onPress={handleSubmit}
+              disabled={!canSubmit}
               accessibilityRole="button"
-              accessibilityLabel="Post comment"
-              style={[styles.postButton, { opacity: canPost ? 1 : 0.4 }]}>
+              accessibilityLabel={editingId ? 'Save comment' : 'Post comment'}
+              style={[styles.postButton, { opacity: canSubmit ? 1 : 0.4 }]}>
               {isSubmitting ? (
                 <ActivityIndicator size="small" />
               ) : (
-                <Ionicons name="arrow-up-circle" size={32} color={theme.accent} />
+                <Ionicons name={editingId ? 'checkmark-circle' : 'arrow-up-circle'} size={32} color={theme.accent} />
               )}
             </Pressable>
           </View>
@@ -139,6 +170,7 @@ export default function CommentsScreen() {
                   canAcknowledge={isItemAuthor}
                   onToggleAcknowledge={toggleAcknowledgment}
                   onDelete={handleDeleteComment}
+                  onEdit={handleStartEdit}
                 />
               )}
               onEndReached={hasMore ? loadMore : undefined}
@@ -170,6 +202,13 @@ const styles = StyleSheet.create({
   },
   postButton: {
     paddingBottom: Spacing.one,
+  },
+  editingBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
   },
   errorText: {
     paddingHorizontal: Spacing.four,

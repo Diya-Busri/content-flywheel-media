@@ -33,6 +33,7 @@ export function CommentRow({
   canAcknowledge = false,
   onToggleAcknowledge,
   onDelete,
+  onEdit,
 }: {
   comment: Comment;
   canAcknowledge?: boolean;
@@ -41,6 +42,10 @@ export function CommentRow({
    * comments screen) owns the actual mutation + refreshing its own list
    * afterward, matching onToggleAcknowledge's own split. */
   onDelete?: (commentId: string) => Promise<ActionResult>;
+  /** The comment's own author can edit its body. The caller (the comments
+   * screen) owns loading the text into the shared composer and running the
+   * mutation, matching onDelete's own split — the row only signals intent. */
+  onEdit?: (comment: Comment) => void;
 }) {
   const theme = useTheme();
   const { session } = useAuth();
@@ -76,11 +81,12 @@ export function CommentRow({
 
   function showMoreActions() {
     if (isSelf) {
-      if (!onDelete) return;
-      Alert.alert(authorName, undefined, [
-        { text: 'Delete comment', style: 'destructive', onPress: handleDelete },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
+      const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [];
+      if (onEdit) actions.push({ text: 'Edit comment', onPress: () => onEdit(comment) });
+      if (onDelete) actions.push({ text: 'Delete comment', style: 'destructive', onPress: handleDelete });
+      if (actions.length === 0) return;
+      actions.push({ text: 'Cancel', style: 'cancel' });
+      Alert.alert(authorName, undefined, actions);
       return;
     }
     Alert.alert(authorName, undefined, [
@@ -145,7 +151,7 @@ export function CommentRow({
           </View>
         ) : null}
       </View>
-      {!isSelf || onDelete ? (
+      {!isSelf || onDelete || onEdit ? (
         <Pressable
           onPress={showMoreActions}
           disabled={isDeleting}

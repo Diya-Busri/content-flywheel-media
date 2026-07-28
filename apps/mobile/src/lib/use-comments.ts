@@ -216,6 +216,35 @@ export function useComments(feedItemId: string | null) {
     [feedItemId, userId, profile, comments]
   );
 
+  // Edits the caller's own comment body. Apply-after-success, mirroring
+  // addComment (not a pre-emptive optimistic write): validate, call the
+  // author-only edit RPC, then set the server-canonical body it returns, so
+  // there is nothing to roll back on failure. body is deliberately not
+  // client-updatable directly (see migration 20260721170100) —
+  // update_feed_item_comment is the single validated edit path, the same way
+  // create_feed_item_comment is the single creation path.
+  const editComment = useCallback(
+    async (commentId: string, body: string): Promise<ActionResult> => {
+      if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
+      const parsed = commentBodySchema.safeParse(body);
+      if (!parsed.success) {
+        return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid comment.' };
+      }
+      setIsSubmitting(true);
+      const { data, error: rpcError } = await supabase.rpc('update_feed_item_comment', {
+        p_comment_id: commentId,
+        p_body: parsed.data,
+      });
+      setIsSubmitting(false);
+      if (rpcError) return { ok: false, error: friendlyError(rpcError, 'Could not save your changes.') };
+
+      const updatedBody = (data as string | null) ?? parsed.data;
+      setComments((prev) => prev.map((c) => (c.id === commentId ? { ...c, body: updatedBody } : c)));
+      return { ok: true };
+    },
+    [userId]
+  );
+
   // F9.5 — soft-deletes the caller's own comment. No RPC needed: unlike
   // delete_feed_item's own table, feed_item_comments already had a
   // correctly-scoped author-only, status-only RLS policy and column
@@ -292,6 +321,7 @@ export function useComments(feedItemId: string | null) {
     refresh,
     loadMore,
     addComment,
+    editComment,
     deleteComment,
     toggleAcknowledgment,
   };

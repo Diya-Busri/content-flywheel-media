@@ -26,6 +26,27 @@ function friendlyError(error: unknown, fallback: string): string {
 }
 
 /**
+ * Local extension→MIME derivation for the poll image upload only. Once the
+ * upload body is an ArrayBuffer (React Native conformance — see createPoll),
+ * `blob.type` is no longer available. Kept local so the shared image picker/
+ * type (PickedPostImage, used by post creation too) stays unchanged.
+ */
+function pollImageContentType(extension: string): string {
+  switch (extension.toLowerCase()) {
+    case 'png':
+      return 'image/png';
+    case 'webp':
+      return 'image/webp';
+    case 'gif':
+      return 'image/gif';
+    case 'heic':
+      return 'image/heic';
+    default:
+      return 'image/jpeg';
+  }
+}
+
+/**
  * Community invitation prompt (Task 10.5) — "may this poll response
  * surface a suggestion to join a community?" Owns the one poll-specific
  * business rule involved (Phase 9's own §4C: "A Yes/Maybe/Feedback
@@ -115,10 +136,14 @@ export async function createPoll(params: CreatePollParams, userId: string): Prom
     id = Crypto.randomUUID();
     const path = `${userId}/${id}/poll/image.${params.image.extension}`;
     const response = await fetch(params.image.uri);
-    const blob = await response.blob();
+    // React Native conformance: storage-js 2.110.7 documents that Blob/File/
+    // FormData uploads "do not work as intended" on React Native and to upload
+    // an ArrayBuffer instead. blob.type is no longer available, so the content
+    // type is derived locally from the picked extension.
+    const body = await response.arrayBuffer();
     const { error: uploadError } = await supabase.storage
       .from('recommendation-media')
-      .upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+      .upload(path, body, { contentType: pollImageContentType(params.image.extension) });
     if (uploadError) return { ok: false, error: friendlyError(uploadError, 'Could not upload image.') };
     media.push({
       position: 0,

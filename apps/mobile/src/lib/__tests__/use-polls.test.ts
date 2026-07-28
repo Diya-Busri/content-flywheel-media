@@ -90,7 +90,7 @@ describe('createPoll', () => {
   });
 
   test('a poll with an image uploads to recommendation-media under {author_id}/{poll_id}/poll/ and calls create_poll with the resulting path', async () => {
-    globalThis.fetch = jest.fn().mockResolvedValue({ blob: () => Promise.resolve({ size: 1, type: 'image/jpeg' }) }) as never;
+    globalThis.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve({ byteLength: 1 }) }) as never;
     const uploadMock = jest.fn().mockResolvedValue({ data: {}, error: null });
     mockStorageFrom.mockReturnValue({ upload: uploadMock });
     mockRpc.mockResolvedValue({ error: null });
@@ -113,7 +113,7 @@ describe('createPoll', () => {
   });
 
   test('an image upload failure surfaces a friendly error and never calls create_poll', async () => {
-    globalThis.fetch = jest.fn().mockResolvedValue({ blob: () => Promise.resolve({ size: 1, type: 'image/jpeg' }) }) as never;
+    globalThis.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve({ byteLength: 1 }) }) as never;
     const uploadMock = jest.fn().mockResolvedValue({ data: null, error: { message: 'Upload rejected' } });
     mockStorageFrom.mockReturnValue({ upload: uploadMock });
 

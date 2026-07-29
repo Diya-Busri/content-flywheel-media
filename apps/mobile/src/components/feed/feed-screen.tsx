@@ -127,6 +127,7 @@ export function FeedScreen({ asMode = false }: { asMode?: boolean } = {}) {
             error={directionError}
             onRetry={refreshDirection}
             onPress={() => router.push('/goal-details')}
+            onAddProgress={() => router.push('/create/progress-update')}
           />
         ) : null}
         {!isOnline ? (

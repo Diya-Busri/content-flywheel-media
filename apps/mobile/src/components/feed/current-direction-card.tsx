@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { getGoalType, GOAL_STAGES } from '@feedforward/shared';
 import type { CurrentDirection, GoalStage } from '@feedforward/shared';
 import { useEffect } from 'react';
@@ -37,12 +38,14 @@ export function CurrentDirectionCard({
   error,
   onRetry,
   onPress,
+  onAddProgress,
 }: {
   data: CurrentDirection | null;
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
   onPress: () => void;
+  onAddProgress?: () => void;
 }) {
   const theme = useTheme();
 
@@ -87,6 +90,19 @@ export function CurrentDirectionCard({
           ? ` · ${openObstacles.length} ${openObstacles.length === 1 ? 'thing' : 'things'} in your way`
           : ''}
       </ThemedText>
+      {onAddProgress ? (
+        <Pressable
+          onPress={onAddProgress}
+          accessibilityRole="button"
+          accessibilityLabel="Add today's progress"
+          hitSlop={6}
+          style={styles.cta}>
+          <Ionicons name="add" size={16} color={theme.accent} />
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            Add today&apos;s progress
+          </ThemedText>
+        </Pressable>
+      ) : null}
     </Surface>
   );
 }
@@ -160,6 +176,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
     padding: Spacing.three,
     gap: Spacing.one,
+  },
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginTop: 2,
   },
   body: {
     flex: 1,

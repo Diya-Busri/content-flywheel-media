@@ -96,7 +96,10 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   titleRow: {
-    paddingHorizontal: Spacing.four,
+    // Aligned to the notification rows' own edge (16) — the same single
+    // screen-edge inset established on Discover (design-system candidate
+    // DSC-1); this independently validates that rule on a second surface.
+    paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.two,
   },

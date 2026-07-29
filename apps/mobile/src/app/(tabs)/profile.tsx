@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { AccountModeBadge } from '@/components/profile/account-mode-badge';
 import { FollowCounts } from '@/components/profile/follow-counts';
+import { MomentumSummary } from '@/components/profile/momentum-summary';
 import { ProfileContentList } from '@/components/profile/profile-content-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -20,6 +21,9 @@ import { getProfileMediaUrl } from '@/lib/use-profile-media';
 import { openProfileLink, useProfileLinks } from '@/lib/use-profile-links';
 
 const AVATAR_UI_ENABLED = isFeatureEnabled('profile_customisation_v1');
+// Gates the self-facing momentum signal — it reads get_weekly_review and
+// taps into the Weekly Review screen, so both live behind the same flag.
+const MOMENTUM_ENABLED = isFeatureEnabled('weekly_review_v1');
 
 /**
  * ProfileContentList's own FlashList is this screen's only scrolling
@@ -106,6 +110,11 @@ export default function ProfileScreen() {
         <FollowCounts followerCount={followerCount} followingCount={followingCount} isLoading={isFollowCountsLoading} />
 
         <AccountModeBadge mode={profile.account_mode} />
+
+        {/* Self-facing momentum: your own progress this week, shown only on
+            your own profile, next to the follow counts. Renders nothing
+            while its review loads or is unavailable. */}
+        {MOMENTUM_ENABLED ? <MomentumSummary /> : null}
 
         {profile.bio ? (
           <ThemedText type="default" style={styles.bio}>

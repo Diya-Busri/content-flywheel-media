@@ -3,10 +3,19 @@ import { render } from '@testing-library/react-native';
 
 import AccountSettingsScreen from '../account-settings';
 
-// Frontend audit F1 (Year 1.5) — weekly_review_v1 defaults to false, no
-// mock override needed, this file exercises the real default. Confirms
-// the Weekly Review row is not rendered at all when the flag is off —
-// not just unreachable, genuinely absent from the tree.
+// Frontend audit F1 (Year 1.5) — weekly_review_v1 now ships enabled by
+// default, so this file forces it back off (mirroring the enabled
+// counterpart's own isFeatureEnabled mock) to confirm the Weekly Review
+// row is not rendered at all when the flag is off — not just unreachable,
+// genuinely absent from the tree. Other flags keep their real values.
+
+jest.mock('@feedforward/shared', () => {
+  const actual = jest.requireActual('@feedforward/shared');
+  return {
+    ...actual,
+    isFeatureEnabled: (flag: string) => (flag === 'weekly_review_v1' ? false : actual.isFeatureEnabled(flag)),
+  };
+});
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },

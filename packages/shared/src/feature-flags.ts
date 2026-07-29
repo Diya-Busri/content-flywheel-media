@@ -108,7 +108,7 @@ export const FEATURE_FLAGS = {
   // this flag alone — whatever entry point is added later will check it
   // too, the same way every other flag-gated entry point in this file
   // works.
-  weekly_review_v1: false,
+  weekly_review_v1: true,
   // Phase 13 — gates client/UI behaviour only: whether the search screen
   // requests and renders community results (search_communities), and
   // whether feed-context.tsx calls the new relevance-scored get_suggested_

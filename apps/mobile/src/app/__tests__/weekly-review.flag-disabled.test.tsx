@@ -5,7 +5,18 @@ import WeeklyReviewScreen from '../weekly-review';
 
 const mockRouterReplace = jest.fn();
 
-// weekly_review_v1 defaults to false — no mock override needed.
+// weekly_review_v1 now ships enabled by default, so this file forces it
+// back off to exercise the disabled contract — mirroring the enabled
+// counterpart's own isFeatureEnabled mock (other flags keep their real
+// values).
+jest.mock('@feedforward/shared', () => {
+  const actual = jest.requireActual('@feedforward/shared');
+  return {
+    ...actual,
+    isFeatureEnabled: (flag: string) => (flag === 'weekly_review_v1' ? false : actual.isFeatureEnabled(flag)),
+  };
+});
+
 jest.mock('@/hooks/use-theme', () => ({
   useTheme: () => new Proxy({}, { get: () => '#000000' }),
 }));

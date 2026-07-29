@@ -10,6 +10,7 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWeeklyReview } from '@/lib/use-weekly-review';
 
 function goalLabel(goal: { goal_type_slug: string | null; custom_label: string | null }): string {
   if (goal.custom_label) return goal.custom_label;
@@ -49,6 +50,13 @@ export function CurrentDirectionCard({
   onAddProgress?: () => void;
 }) {
   const theme = useTheme();
+  // Momentum "N this week" via get_weekly_review — the working source (the
+  // Profile momentum element uses the same). Self-gated: the card only
+  // mounts when a focus goal exists (see the null return below), so this
+  // fetch only runs on Home when there's a goal. Swap to a lean per-week
+  // source once get_progress_activity's migration is applied.
+  const { review } = useWeeklyReview();
+  const thisWeekCount = review ? review.review.progress_summary.progress_updates_count : null;
 
   if (isLoading && !data) {
     return <CurrentDirectionSkeleton />;
@@ -84,7 +92,16 @@ export function CurrentDirectionCard({
   return (
     <FadeInView>
       <Surface onPress={onPress} accessibilityLabel={goalLabel(focusGoal)} style={styles.card}>
-      <ThemedText type="smallBold">{goalLabel(focusGoal)}</ThemedText>
+      <View style={styles.topRow}>
+        <ThemedText type="smallBold" style={styles.goalLabel}>
+          {goalLabel(focusGoal)}
+        </ThemedText>
+        {thisWeekCount != null ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {thisWeekCount} this week
+          </ThemedText>
+        ) : null}
+      </View>
       <StageTrack current={focusGoal.current_stage} />
       <ThemedText type="small" themeColor="textSecondary">
         {focusGoal.current_stage}
@@ -179,6 +196,15 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
     padding: Spacing.three,
     gap: Spacing.one,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  goalLabel: {
+    flex: 1,
   },
   cta: {
     flexDirection: 'row',

@@ -23,6 +23,12 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+// The card reads a "this week" count from get_weekly_review; this suite
+// isn't exercising momentum, so the review is null (no count shown).
+jest.mock('@/lib/use-weekly-review', () => ({
+  useWeeklyReview: () => ({ review: null, isLoading: false, error: null, refresh: jest.fn() }),
+}));
+
 // eslint-disable-next-line import/first -- must follow the jest.mock call above
 import { CurrentDirectionCard } from '../current-direction-card';
 

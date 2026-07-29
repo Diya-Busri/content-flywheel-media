@@ -42,6 +42,12 @@ const DISCOVERY_V2_ENABLED = isFeatureEnabled('discovery_v2');
 // Search + refresh remain the exhaustive paths (a dedicated Browse screen is
 // future, out-of-scope work).
 const BROWSE_PREVIEW_COUNT = 3;
+// Suggested Accounts is a hub preview too — capped so the people module stays
+// a bounded snippet (like Browse) rather than dominating the hub when the RPC
+// returns its full page. UI-only slice of the top-ranked accounts (ranking
+// unchanged); matches BROWSE_PREVIEW_COUNT so both content modules preview an
+// equal count.
+const SUGGESTED_PREVIEW_COUNT = 3;
 
 /**
  * Replaces the old static placeholder — basic search over people and
@@ -219,7 +225,7 @@ export default function DiscoverScreen() {
                   <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
                     Suggested accounts
                   </ThemedText>
-                  {suggestedAccounts.map((account) => (
+                  {suggestedAccounts.slice(0, SUGGESTED_PREVIEW_COUNT).map((account) => (
                     <PersonResultRow key={account.id} profile={account} />
                   ))}
                 </View>

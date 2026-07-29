@@ -91,3 +91,23 @@ test('omits the Suggested accounts section when there are no suggestions', async
   // Browse still renders — the hub is otherwise unchanged.
   expect(view.getByText('Browse')).toBeTruthy();
 });
+
+test('caps the Suggested accounts preview to the first few, not the full list', async () => {
+  const accounts = Array.from({ length: 5 }, (_, i) => ({
+    id: `p${i}`,
+    username: `user${i}`,
+    display_name: `User ${i}`,
+    avatar_path: null,
+    is_private: false,
+  }));
+  mockSuggested = { accounts };
+
+  const view = await render(<DiscoverScreen />);
+
+  // Preview cap is 3 — the top three render, the rest do not.
+  expect(view.getByText('User 0')).toBeTruthy();
+  expect(view.getByText('User 1')).toBeTruthy();
+  expect(view.getByText('User 2')).toBeTruthy();
+  expect(view.queryByText('User 3')).toBeNull();
+  expect(view.queryByText('User 4')).toBeNull();
+});

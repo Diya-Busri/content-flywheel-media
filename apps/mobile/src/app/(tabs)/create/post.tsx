@@ -211,12 +211,14 @@ export default function CreatePostScreen() {
         setAttachmentError('That video is too large.');
         return;
       case 'recording_unavailable':
-        // Deliberately not attributed to microphone permission specifically
-        // — the OS shows that prompt itself, outside what this API surface
-        // can distinguish from any other native recording failure. See
-        // pickOrRecordPostVideo's own comment.
+        // The picker threw. Word it per source: this catch covers both the
+        // camera (recording) and the library (choosing) paths, so a library
+        // failure must not claim "recording". The OS shows its own
+        // permission prompt; see pickOrRecordPostVideo's own comment.
         setAttachmentError(
-          "Recording couldn't be completed. If this keeps happening, check your camera and microphone permissions in Settings."
+          source === 'camera'
+            ? "Recording couldn't be completed. If this keeps happening, check your camera and microphone permissions in Settings."
+            : "Couldn't open that video. Try a different one, or check Zolop's photo access in Settings."
         );
         return;
     }

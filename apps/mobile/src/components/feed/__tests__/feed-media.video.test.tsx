@@ -206,7 +206,7 @@ test('the failure state clears once the player subsequently becomes ready', asyn
   expect(view.queryByLabelText('Retry loading video')).toBeNull();
 });
 
-test('fullscreen variant renders a mute control defaulting to muted', async () => {
+test('fullscreen variant renders an audio control defaulting to unmuted (plays with sound)', async () => {
   const view = await render(
     <VideoMedia
       url="https://example.com/v.mp4"
@@ -216,7 +216,9 @@ test('fullscreen variant renders a mute control defaulting to muted', async () =
       variant="fullscreen"
     />
   );
-  expect(view.getByLabelText('Unmute video')).toBeTruthy();
+  // The immersive feed plays with sound by default, so the control offers to
+  // Mute (not Unmute).
+  expect(view.getByLabelText('Mute video')).toBeTruthy();
 });
 
 test('fullscreen variant with no url falls back to the poster, same as card variant, with no controls', async () => {

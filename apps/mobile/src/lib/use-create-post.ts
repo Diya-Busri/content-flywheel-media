@@ -1,4 +1,4 @@
-import { createPostSchema, MAX_POST_MEDIA_BYTES, MAX_VIDEO_DURATION_MS, type PostPurpose } from '@feedforward/shared';
+import { createPostSchema, MAX_POST_MEDIA_BYTES, type PostPurpose } from '@feedforward/shared';
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import * as VideoThumbnails from 'expo-video-thumbnails';
@@ -224,10 +224,11 @@ export async function pickOrRecordPostVideo(source: 'camera' | 'library'): Promi
     return { status: 'unsupported_format' };
   }
 
-  const durationMs = asset.duration;
-  if (durationMs == null || !Number.isFinite(durationMs) || durationMs <= 0 || durationMs > MAX_VIDEO_DURATION_MS) {
-    return { status: 'invalid_duration' };
-  }
+  // No maximum video length — all durations are allowed (never trims/blocks
+  // on length). A missing or non-finite duration (some assets report none)
+  // is treated as 0/unknown rather than rejected.
+  const durationMs =
+    typeof asset.duration === 'number' && Number.isFinite(asset.duration) && asset.duration > 0 ? asset.duration : 0;
 
   if (typeof asset.fileSize === 'number' && asset.fileSize > MAX_POST_MEDIA_BYTES) {
     return { status: 'oversized' };

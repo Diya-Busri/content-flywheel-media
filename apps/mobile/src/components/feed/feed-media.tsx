@@ -149,7 +149,9 @@ export function VideoMedia({
 }) {
   const theme = useTheme();
   const [isPaused, setIsPaused] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
+  // The immersive full-screen feed plays with sound (you came to watch);
+  // inline card autoplay stays muted, the platform-standard behaviour.
+  const [isMuted, setIsMuted] = useState(variant !== 'fullscreen');
   // Resets isPaused whenever this item transitions into becoming active —
   // "adjusting state during rendering" (see the React docs on when this
   // replaces an effect) rather than an effect calling setState, since
@@ -162,7 +164,7 @@ export function VideoMedia({
 
   const player = useVideoPlayer(url ?? '', (instance) => {
     instance.loop = true;
-    instance.muted = true;
+    instance.muted = variant !== 'fullscreen';
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
 

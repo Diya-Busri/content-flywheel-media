@@ -26,11 +26,11 @@ import { PurposeBadge } from './purpose-badge';
 function ProgressBadge({ update }: { update: FeedProgressUpdate }) {
   const theme = useTheme();
   const isTransition = update.stage_from && update.stage_to && update.stage_from !== update.stage_to;
-  // Show the current stage on every goal-linked update, not only on a
-  // transition — "which stage am I at" is the everyday journey signal, so a
-  // normal update reads "goal · building", an advance reads "goal ·
-  // exploring → building". Same raw lowercase stage names as elsewhere.
-  const stageDetail = isTransition ? `${update.stage_from} → ${update.stage_to}` : update.stage_to;
+  // Show the current stage on a normal goal-linked update ("goal ·
+  // building"). A stage advance is surfaced separately by AdvanceBadge as a
+  // distinct green highlight, so it's dropped from this badge to avoid
+  // doubling up the stage news.
+  const stageDetail = isTransition ? null : update.stage_to;
   const goalDetail = update.goal_label
     ? `${update.goal_label}${stageDetail ? ` · ${stageDetail}` : ''}`
     : null;
@@ -43,6 +43,27 @@ function ProgressBadge({ update }: { update: FeedProgressUpdate }) {
           Progress update
         </ThemedText>
         {goalDetail ? `  ·  ${goalDetail}` : null}
+      </ThemedText>
+    </View>
+  );
+}
+
+/**
+ * A stage advance (stage_from ≠ stage_to) is a rare, celebratory moment —
+ * surfaced as a distinct green "Advanced to X" highlight rather than an
+ * inline arrow, so it reads as a milestone in the feed. Uses the existing
+ * success token; renders nothing when the update isn't a transition.
+ */
+function AdvanceBadge({ update }: { update: FeedProgressUpdate }) {
+  const theme = useTheme();
+  const isTransition = update.stage_from && update.stage_to && update.stage_from !== update.stage_to;
+  if (!isTransition) return null;
+
+  return (
+    <View style={[styles.badge, { backgroundColor: theme.success }]}>
+      <Ionicons name="trending-up" size={14} color="#fff" />
+      <ThemedText type="smallBold" style={styles.advanceText}>
+        Advanced to {update.stage_to}
       </ThemedText>
     </View>
   );
@@ -103,6 +124,7 @@ export function ProgressUpdateCard({
         onDeleted={onDeleted}
       />
       <ProgressBadge update={progressUpdate} />
+      <AdvanceBadge update={progressUpdate} />
       <PurposeBadge purpose={progressUpdate.purpose} />
       <ThemedText type="default" style={styles.body}>
         {progressUpdate.body}
@@ -135,5 +157,8 @@ const styles = StyleSheet.create({
   },
   body: {
     marginTop: Spacing.one,
+  },
+  advanceText: {
+    color: '#fff',
   },
 });

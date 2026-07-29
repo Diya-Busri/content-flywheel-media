@@ -51,14 +51,18 @@ test('shows the current stage on a normal (non-transition) goal-linked update', 
   expect(view.getByText(/Launch the beta · building/)).toBeTruthy();
 });
 
-test('shows the from → to arrow on a stage advance', async () => {
+test('surfaces a stage advance as a distinct "Advanced to" highlight, not an inline arrow', async () => {
   const view = await render(
     <ProgressUpdateCard
       progressUpdate={{ ...BASE_UPDATE, goal_label: 'Launch the beta', stage_from: 'exploring', stage_to: 'building' }}
       isActive={false}
     />
   );
-  expect(view.getByText(/Launch the beta · exploring → building/)).toBeTruthy();
+  expect(view.getByText('Advanced to building')).toBeTruthy();
+  // The goal still shows on the progress badge, but the arrow is gone —
+  // the advance highlight carries the stage news now.
+  expect(view.getByText(/Launch the beta/)).toBeTruthy();
+  expect(view.queryByText(/→/)).toBeNull();
 });
 
 test('shows no stage detail when no goal is linked', async () => {

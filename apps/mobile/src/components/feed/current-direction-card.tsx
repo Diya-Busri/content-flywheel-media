@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { FadeInView } from '@/components/fade-in-view';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -81,7 +82,8 @@ export function CurrentDirectionCard({
   // calm peer to the feed cards. Tappable for drill-in, but navigation alone
   // doesn't warrant the elevated (action-prompt) tier.
   return (
-    <Surface onPress={onPress} accessibilityLabel={goalLabel(focusGoal)} style={styles.card}>
+    <FadeInView>
+      <Surface onPress={onPress} accessibilityLabel={goalLabel(focusGoal)} style={styles.card}>
       <ThemedText type="smallBold">{goalLabel(focusGoal)}</ThemedText>
       <StageTrack current={focusGoal.current_stage} />
       <ThemedText type="small" themeColor="textSecondary">
@@ -96,14 +98,15 @@ export function CurrentDirectionCard({
           accessibilityRole="button"
           accessibilityLabel="Add today's progress"
           hitSlop={6}
-          style={styles.cta}>
+          style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
           <Ionicons name="add" size={16} color={theme.accent} />
           <ThemedText type="smallBold" style={{ color: theme.accent }}>
             Add today&apos;s progress
           </ThemedText>
         </Pressable>
       ) : null}
-    </Surface>
+      </Surface>
+    </FadeInView>
   );
 }
 
@@ -182,6 +185,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
     marginTop: 2,
+  },
+  ctaPressed: {
+    opacity: 0.5,
   },
   body: {
     flex: 1,

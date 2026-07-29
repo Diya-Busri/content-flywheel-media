@@ -45,7 +45,7 @@ export const FEATURE_FLAGS = {
   // unchanged from before Task 5.2 — useCurrentDirection never even
   // issues its RPC call (gated internally by this same flag), and the
   // card is never rendered.
-  goal_personalisation_v1: false,
+  goal_personalisation_v1: true,
   // Task 6.3 — gates the action-plan section on goal-details.tsx (the
   // checklist, generate/regenerate controls, and staleness banner). Off by
   // default: with this false, goal-details.tsx is unchanged from before

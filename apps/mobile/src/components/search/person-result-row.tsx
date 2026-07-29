@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { InitialAvatar } from '@/components/initial-avatar';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { ScreenInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A search result row for a person — same avatar/name/username visual
@@ -43,10 +43,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
     gap: Spacing.three,
-    // Aligned to Discover's single screen-edge inset (16), matching the feed
-    // cards and section labels this row sits among (Phase 0.1). Only used on
-    // Discover today, so this is Discover-scoped.
-    marginHorizontal: Spacing.three,
+    // The shared screen-edge inset (DSC-1), matching the feed cards and section
+    // labels this row sits among. Only used on Discover today.
+    marginHorizontal: ScreenInset,
     marginBottom: Spacing.two,
   },
   text: {

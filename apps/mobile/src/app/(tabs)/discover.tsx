@@ -20,7 +20,7 @@ import { PrimaryButton } from '@/components/form/primary-button';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, ScreenInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSearch } from '@/lib/use-search';
 import { useSuggestedAccounts } from '@/lib/use-suggested-accounts';
@@ -359,18 +359,10 @@ export default function DiscoverScreen() {
   );
 }
 
-// Discover's single screen-edge inset — aligned to the feed card's own edge
-// (FeedCardInset = 16, which feed-media's width is coordinated with) and to
-// the web reference's px-4 container, so the search bar, section labels, rows
-// and cards all share one left/right edge instead of drifting between 16 and
-// 24. Candidate for promotion to a shared token once Notifications/Profile
-// (Phase 0.2/0.3) confirm the same rule applies there.
-const SCREEN_INSET = Spacing.three;
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   searchBarWrapper: {
-    paddingHorizontal: SCREEN_INSET,
+    paddingHorizontal: ScreenInset,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
   },
@@ -390,7 +382,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: Spacing.three,
-    marginHorizontal: SCREEN_INSET,
+    marginHorizontal: ScreenInset,
     marginBottom: Spacing.three,
     gap: Spacing.three,
   },
@@ -432,7 +424,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    marginHorizontal: SCREEN_INSET,
+    marginHorizontal: ScreenInset,
     marginBottom: Spacing.three,
     padding: Spacing.two,
     borderRadius: 10,
@@ -449,14 +441,14 @@ const styles = StyleSheet.create({
   sectionLabel: {
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    paddingHorizontal: SCREEN_INSET,
+    paddingHorizontal: ScreenInset,
     marginBottom: Spacing.two,
   },
   categoryEmptyText: {
-    paddingHorizontal: SCREEN_INSET,
+    paddingHorizontal: ScreenInset,
   },
   limitNote: {
-    paddingHorizontal: SCREEN_INSET,
+    paddingHorizontal: ScreenInset,
     marginTop: Spacing.one,
   },
 });

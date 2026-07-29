@@ -116,6 +116,16 @@ export const Spacing = {
 export const FeedCardInset = Spacing.three;
 
 /**
+ * ScreenInset — the single horizontal inset (16) that a surface's edge-aligned
+ * content (search bars, section labels, list rows, headers, banners) shares, so
+ * everything lines up on one left/right edge. Same value as FeedCardInset by
+ * design — chrome aligns to the feed card's edge — and to the web reference's
+ * px-4 container. Promoted from a per-surface constant (design-system candidate
+ * DSC-1) after it was independently validated on Discover and Notifications.
+ */
+export const ScreenInset = Spacing.three;
+
+/**
  * Surface & List Foundation — the shared radius scale, mirroring the
  * prototype's tokens (apps/web globals.css: sm .5rem / md .875rem /
  * lg 1.25rem / xl 1.75rem / full). One source of truth so every surface

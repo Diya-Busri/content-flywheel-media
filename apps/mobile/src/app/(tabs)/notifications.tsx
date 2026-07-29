@@ -10,7 +10,7 @@ import { PrimaryButton } from '@/components/form/primary-button';
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { ScreenInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Notification } from '@/lib/notifications-context';
 import { useNotifications } from '@/lib/notifications-context';
@@ -96,10 +96,9 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   titleRow: {
-    // Aligned to the notification rows' own edge (16) — the same single
-    // screen-edge inset established on Discover (design-system candidate
-    // DSC-1); this independently validates that rule on a second surface.
-    paddingHorizontal: Spacing.three,
+    // The shared screen-edge inset (DSC-1) — aligns the header with the
+    // notification rows below it.
+    paddingHorizontal: ScreenInset,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.two,
   },

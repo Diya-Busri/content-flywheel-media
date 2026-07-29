@@ -25,15 +25,17 @@ Status values: `Local candidate` · `Shared rule`
 - **Where validated:** Discover (Phase 0.1) — search bar, Watch Videos card,
   section labels, Suggested Accounts / People rows (`PersonResultRow`), offline
   banner, and category/limit notes all aligned to 16, matching the Browse /
-  Content feed cards that already sat at 16.
+  Content feed cards that already sat at 16. Notifications (Phase 0.2) — the
+  screen header aligned to 16, matching the notification rows.
 - **Why it improves the experience:** removes the two-left-edges misalignment
   (chrome sat at 24, cards at 16, so cards stuck out 8px wider), giving a single
   clean vertical edge and calmer visual rhythm; also matches the feed-card edge
   used across the app and the web design reference.
-- **Promotion status:** **Local candidate.** Applied locally as a Discover-scoped
-  `SCREEN_INSET` constant (+ `PersonResultRow`, which is Discover-only). Promote
-  to a shared token (e.g. `ScreenInset`) only after Notifications (0.2) and/or
-  Profile (0.3) independently validate the same edge.
+- **Promotion status:** **Shared rule.** Independently validated on Discover
+  (0.1) and Notifications (0.2), then promoted to the shared `ScreenInset` token
+  in `theme.ts`. Adopters: `discover.tsx`, `PersonResultRow` (Discover), and the
+  Notifications header; the Discover-scoped `SCREEN_INSET` constant it replaced
+  has been removed. Value unchanged (16) — the promotion was a pure refactor.
 
 ---
 

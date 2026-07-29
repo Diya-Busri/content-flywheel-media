@@ -40,9 +40,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.three,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    gap: Spacing.three,
+    gap: Spacing.two,
     // The shared screen-edge inset (DSC-1), matching the feed cards and section
     // labels this row sits among. Only used on Discover today.
     marginHorizontal: ScreenInset,

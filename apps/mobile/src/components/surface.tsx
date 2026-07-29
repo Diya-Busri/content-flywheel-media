@@ -51,7 +51,7 @@ export function Surface({
   const theme = useTheme();
 
   const surface: ViewStyle = {
-    backgroundColor: elevated ? theme.backgroundSelected : theme.backgroundElement,
+    backgroundColor: elevated ? theme.backgroundSelected : theme.backgroundElevated,
     borderRadius: Radius[radius],
     ...(bordered ? { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border } : null),
   };

@@ -15,7 +15,11 @@ export const Colors = {
     // Surface & List Foundation — third text tier + extra surface/border
     // tiers, mirroring the prototype's design tokens (apps/web globals.css).
     textSubtle: '#8A8DA8',
-    background: '#FFFFFF',
+    // Deliberately tinted, not white: Surface cards render on the lighter
+    // backgroundElevated (#FFFFFF), so a tinted page is what gives the
+    // borderless cards their figure-ground contrast. Reverting this to
+    // #FFFFFF flattens every card in the light theme.
+    background: '#EAE7F3',
     backgroundElevated: '#FFFFFF',
     backgroundElement: '#F3F1FA',
     backgroundSelected: '#E7E3F5',
@@ -39,7 +43,7 @@ export const Colors = {
     textSecondary: '#A3A8C2',
     textSubtle: '#6C7092',
     background: '#0B0D18',
-    backgroundElevated: '#10121F',
+    backgroundElevated: '#191D30',
     backgroundElement: '#141726',
     backgroundSelected: '#1C2036',
     surfaceHover: '#232848',

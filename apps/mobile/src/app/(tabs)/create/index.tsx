@@ -151,7 +151,7 @@ export default function CreateHubScreen() {
               key={item.kind}
               onPress={() => router.push(item.route)}
               accessibilityRole="button"
-              style={[styles.row, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+              style={[styles.row, { borderColor: theme.border, backgroundColor: theme.backgroundElevated }]}>
               <View style={[styles.iconCircle, { backgroundColor: theme.backgroundSelected }]}>
                 <Ionicons name={item.icon} size={22} color={theme.accent} />
               </View>
@@ -178,7 +178,7 @@ export default function CreateHubScreen() {
             onPress={() => router.push('/ai-guidance')}
             accessibilityRole="button"
             accessibilityLabel="Ask for guidance"
-            style={[styles.row, { borderColor: theme.border, backgroundColor: theme.backgroundElement }]}>
+            style={[styles.row, { borderColor: theme.border, backgroundColor: theme.backgroundElevated }]}>
             <View style={[styles.iconCircle, { backgroundColor: theme.backgroundSelected }]}>
               <Ionicons name="sparkles-outline" size={22} color={theme.accent} />
             </View>

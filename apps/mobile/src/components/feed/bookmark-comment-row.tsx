@@ -33,7 +33,7 @@ export function BookmarkCommentRow({
         accessibilityRole="button"
         accessibilityLabel={`${commentCount} ${commentCount === 1 ? 'comment' : 'comments'}. View comments.`}
         style={styles.action}>
-        <Ionicons name="chatbubble-outline" size={20} color={theme.textSecondary} />
+        <Ionicons name="chatbubble-outline" size={20} color={theme.text} />
         <ThemedText type="small" themeColor="textSecondary">
           {formatCount(commentCount)}
         </ThemedText>

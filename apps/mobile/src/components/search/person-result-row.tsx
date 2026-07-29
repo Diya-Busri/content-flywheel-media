@@ -43,7 +43,10 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
     gap: Spacing.three,
-    marginHorizontal: Spacing.four,
+    // Aligned to Discover's single screen-edge inset (16), matching the feed
+    // cards and section labels this row sits among (Phase 0.1). Only used on
+    // Discover today, so this is Discover-scoped.
+    marginHorizontal: Spacing.three,
     marginBottom: Spacing.two,
   },
   text: {

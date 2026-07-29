@@ -359,10 +359,18 @@ export default function DiscoverScreen() {
   );
 }
 
+// Discover's single screen-edge inset — aligned to the feed card's own edge
+// (FeedCardInset = 16, which feed-media's width is coordinated with) and to
+// the web reference's px-4 container, so the search bar, section labels, rows
+// and cards all share one left/right edge instead of drifting between 16 and
+// 24. Candidate for promotion to a shared token once Notifications/Profile
+// (Phase 0.2/0.3) confirm the same rule applies there.
+const SCREEN_INSET = Spacing.three;
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   searchBarWrapper: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: SCREEN_INSET,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
   },
@@ -382,7 +390,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: Spacing.three,
-    marginHorizontal: Spacing.four,
+    marginHorizontal: SCREEN_INSET,
     marginBottom: Spacing.three,
     gap: Spacing.three,
   },
@@ -424,7 +432,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    marginHorizontal: Spacing.four,
+    marginHorizontal: SCREEN_INSET,
     marginBottom: Spacing.three,
     padding: Spacing.two,
     borderRadius: 10,
@@ -441,14 +449,14 @@ const styles = StyleSheet.create({
   sectionLabel: {
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: SCREEN_INSET,
     marginBottom: Spacing.two,
   },
   categoryEmptyText: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: SCREEN_INSET,
   },
   limitNote: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: SCREEN_INSET,
     marginTop: Spacing.one,
   },
 });

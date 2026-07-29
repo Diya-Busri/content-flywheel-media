@@ -36,7 +36,7 @@ export function EngagementRow({
         style={styles.action}>
         <Ionicons
           name={post.liked ? 'heart' : 'heart-outline'}
-          size={22}
+          size={20}
           color={post.liked ? '#FF6B6B' : theme.text}
         />
         <ThemedText type="small" themeColor="textSecondary">
@@ -49,7 +49,7 @@ export function EngagementRow({
         accessibilityRole="button"
         accessibilityLabel={`${post.comment_count} ${post.comment_count === 1 ? 'comment' : 'comments'}. View comments.`}
         style={styles.action}>
-        <Ionicons name="chatbubble-outline" size={20} color={theme.textSecondary} />
+        <Ionicons name="chatbubble-outline" size={20} color={theme.text} />
         <ThemedText type="small" themeColor="textSecondary">
           {formatCount(post.comment_count)}
         </ThemedText>

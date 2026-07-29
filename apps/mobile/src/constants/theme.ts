@@ -130,5 +130,19 @@ export const Radius = {
   full: 999,
 } as const;
 
+/**
+ * Motion tokens — the shared entrance-motion timing/distance so every fade-up
+ * (empty states, onboarding, content-load transitions) settles identically.
+ * Populates the design system's named "motion" layer; consumed by FadeInView.
+ * Reduced-motion is honoured by the consumer (renders instantly), not encoded
+ * here. `durationBase` in ms; `settleDistance` the small upward offset in px
+ * that entering content settles from (named by intent, not by the transform
+ * axis it happens to drive).
+ */
+export const Motion = {
+  durationBase: 350,
+  settleDistance: 8,
+} as const;
+
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

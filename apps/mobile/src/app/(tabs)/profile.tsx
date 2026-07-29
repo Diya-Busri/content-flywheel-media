@@ -12,7 +12,7 @@ import { FollowCounts } from '@/components/profile/follow-counts';
 import { ProfileContentList } from '@/components/profile/profile-content-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BrandGradient, Spacing } from '@/constants/theme';
+import { BrandGradient, ScreenInset, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth-context';
 import { useFollowCounts } from '@/lib/use-follow-counts';
@@ -162,7 +162,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.four,
+    // The shared screen-edge inset (DSC-1) — aligns the Profile title/settings
+    // row with the post cards below and with the Discover/Notifications
+    // headers. The centered metadata block below stays at its own padding
+    // (DSC-1 excludes centered content).
+    paddingHorizontal: ScreenInset,
     paddingVertical: Spacing.three,
   },
   banner: {

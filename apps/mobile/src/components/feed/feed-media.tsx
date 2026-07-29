@@ -341,10 +341,12 @@ const styles = StyleSheet.create({
   },
   textPost: {
     width: MEDIA_WIDTH,
+    // Footprint preserved (min-height gives text posts media-like presence);
+    // the text top-aligns naturally within the block instead of floating in
+    // the vertical centre, which left symmetric whitespace around short posts.
     minHeight: 160,
     borderRadius: 16,
     padding: Spacing.four,
-    justifyContent: 'center',
   },
   textPostCaption: {
     fontSize: 20,

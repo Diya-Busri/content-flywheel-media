@@ -341,12 +341,12 @@ const styles = StyleSheet.create({
   },
   textPost: {
     width: MEDIA_WIDTH,
-    // Footprint preserved (min-height gives text posts media-like presence);
-    // the text top-aligns naturally within the block instead of floating in
-    // the vertical centre, which left symmetric whitespace around short posts.
-    minHeight: 160,
+    // No min-height: the panel hugs its caption (always at least one line, so
+    // it still reads as a deliberate rounded panel) instead of forcing a
+    // cavern of empty tint around short posts — which the old 160 floor did,
+    // made only louder by the white-card contrast.
     borderRadius: 16,
-    padding: Spacing.four,
+    padding: Spacing.three,
   },
   textPostCaption: {
     fontSize: 20,

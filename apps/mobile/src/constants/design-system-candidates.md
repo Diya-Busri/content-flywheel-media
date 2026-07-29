@@ -10,6 +10,12 @@ validated on at least one additional surface**. Only then may it be promoted to
 a *Shared rule* (e.g. a named token in `theme.ts`). Do not abstract from a
 single surface.
 
+Each entry tracks only: **Rule**, **Description**, **Validation history**,
+**Promotion status**, **Promotion rationale**. It does **not** list every
+adopter — Git already records adoption through each surface commit. Once a rule
+is a Shared rule, future surfaces simply consume it and do **not** update this
+registry unless the rule itself changes.
+
 Status values: `Local candidate` · `Shared rule`
 
 ---
@@ -22,20 +28,19 @@ Status values: `Local candidate` · `Shared rule`
   (`FeedCardInset = 16`, coordinated with feed-media width) and to the web
   reference's `px-4` container. Excludes inner paddings, centered content, and
   vertical rhythm.
-- **Where validated:** Discover (Phase 0.1) — search bar, Watch Videos card,
+- **Validation history:** Discover (Phase 0.1) — search bar, Watch Videos card,
   section labels, Suggested Accounts / People rows (`PersonResultRow`), offline
   banner, and category/limit notes all aligned to 16, matching the Browse /
   Content feed cards that already sat at 16. Notifications (Phase 0.2) — the
   screen header aligned to 16, matching the notification rows.
-- **Why it improves the experience:** removes the two-left-edges misalignment
-  (chrome sat at 24, cards at 16, so cards stuck out 8px wider), giving a single
-  clean vertical edge and calmer visual rhythm; also matches the feed-card edge
-  used across the app and the web design reference.
-- **Promotion status:** **Shared rule.** Independently validated on Discover
-  (0.1) and Notifications (0.2), then promoted to the shared `ScreenInset` token
-  in `theme.ts`. Adopters: `discover.tsx`, `PersonResultRow` (Discover), and the
-  Notifications header; the Discover-scoped `SCREEN_INSET` constant it replaced
-  has been removed. Value unchanged (16) — the promotion was a pure refactor.
+- **Promotion status:** **Shared rule** — `ScreenInset` in `theme.ts` (replaced
+  the Discover-scoped `SCREEN_INSET` constant; value unchanged at 16, a pure
+  refactor).
+- **Promotion rationale:** removes the two-left-edges misalignment (chrome sat
+  at 24, cards at 16, so cards stuck out 8px wider), giving a single clean
+  vertical edge and calmer rhythm, and matching the feed-card edge used across
+  the app and the web reference. Promoted once independently validated on two
+  surfaces (Discover 0.1, Notifications 0.2).
 
 ---
 

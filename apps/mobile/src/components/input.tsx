@@ -71,7 +71,7 @@ export const Input = forwardRef<TextInputType, InputProps>(function Input(
         placeholderTextColor={theme.textSecondary}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor }, style]}
+        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElevated, borderColor }, style]}
         {...rest}
       />
       {error ? (

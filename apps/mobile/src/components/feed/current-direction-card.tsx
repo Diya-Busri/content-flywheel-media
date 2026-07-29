@@ -1,5 +1,5 @@
-import { getGoalType } from '@feedforward/shared';
-import type { CurrentDirection } from '@feedforward/shared';
+import { getGoalType, GOAL_STAGES } from '@feedforward/shared';
+import type { CurrentDirection, GoalStage } from '@feedforward/shared';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -79,16 +79,51 @@ export function CurrentDirectionCard({
   // doesn't warrant the elevated (action-prompt) tier.
   return (
     <Surface onPress={onPress} accessibilityLabel={goalLabel(focusGoal)} style={styles.card}>
-      <View style={styles.body}>
-        <ThemedText type="smallBold">{goalLabel(focusGoal)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {focusGoal.current_stage}
-          {openObstacles.length > 0
-            ? ` · ${openObstacles.length} ${openObstacles.length === 1 ? 'thing' : 'things'} in your way`
-            : ''}
-        </ThemedText>
-      </View>
+      <ThemedText type="smallBold">{goalLabel(focusGoal)}</ThemedText>
+      <StageTrack current={focusGoal.current_stage} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {focusGoal.current_stage}
+        {openObstacles.length > 0
+          ? ` · ${openObstacles.length} ${openObstacles.length === 1 ? 'thing' : 'things'} in your way`
+          : ''}
+      </ThemedText>
     </Surface>
+  );
+}
+
+/**
+ * The five-stage journey track (exploring → growing) — the distinctive
+ * "where am I on the path" signal. Stages up to and including the current
+ * one read as reached (accent); the current node is enlarged with a ring;
+ * later stages stay faint. Purely presentational, driven by the goal's
+ * current_stage against the canonical GOAL_STAGES order.
+ */
+function StageTrack({ current }: { current: GoalStage }) {
+  const theme = useTheme();
+  const currentIndex = GOAL_STAGES.indexOf(current);
+
+  return (
+    <View style={styles.track}>
+      {GOAL_STAGES.map((stage, i) => {
+        const reached = i <= currentIndex;
+        const isCurrent = i === currentIndex;
+        return (
+          <View key={stage} style={i > 0 ? styles.trackSegment : undefined}>
+            {i > 0 ? (
+              <View style={[styles.connector, { backgroundColor: reached ? theme.accent : theme.border }]} />
+            ) : null}
+            <View
+              style={[
+                styles.node,
+                { backgroundColor: reached ? theme.accent : theme.border },
+                isCurrent && styles.nodeCurrent,
+                isCurrent && { borderColor: theme.backgroundSelected },
+              ]}
+            />
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -120,18 +155,41 @@ function CurrentDirectionSkeleton() {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
     marginHorizontal: Spacing.four,
     marginTop: Spacing.two,
     marginBottom: Spacing.one,
     padding: Spacing.three,
+    gap: Spacing.one,
   },
   body: {
     flex: 1,
     gap: 2,
+  },
+  track: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 2,
+  },
+  trackSegment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  connector: {
+    flex: 1,
+    height: 2,
+    borderRadius: 1,
+  },
+  node: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  nodeCurrent: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 3,
   },
   retryButton: {
     padding: Spacing.one,

@@ -798,6 +798,20 @@ export interface WeeklyReview {
 }
 
 /**
+ * One trailing-7-day bucket of the caller's own progress activity, as
+ * returned by get_progress_activity (Momentum, Option B). bucket_start/
+ * bucket_end are the half-open [start, end) window; update_count is how
+ * many progress updates the caller created in it. Rows are ordered
+ * oldest-first, and the most-recent bucket's count matches the "this week"
+ * number in WeeklyReviewProgressSummary (same progress_events source).
+ */
+export interface ProgressActivityWeek {
+  bucket_start: string;
+  bucket_end: string;
+  update_count: number;
+}
+
+/**
  * Matches search_communities()'s return row (Phase 13, Task 13.2). A
  * separate result type from FeedItem — communities have no feed_items
  * row and are returned by their own RPC, not folded into search_

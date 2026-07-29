@@ -26,8 +26,13 @@ import { PurposeBadge } from './purpose-badge';
 function ProgressBadge({ update }: { update: FeedProgressUpdate }) {
   const theme = useTheme();
   const isTransition = update.stage_from && update.stage_to && update.stage_from !== update.stage_to;
+  // Show the current stage on every goal-linked update, not only on a
+  // transition — "which stage am I at" is the everyday journey signal, so a
+  // normal update reads "goal · building", an advance reads "goal ·
+  // exploring → building". Same raw lowercase stage names as elsewhere.
+  const stageDetail = isTransition ? `${update.stage_from} → ${update.stage_to}` : update.stage_to;
   const goalDetail = update.goal_label
-    ? `${update.goal_label}${isTransition ? ` · ${update.stage_from} → ${update.stage_to}` : ''}`
+    ? `${update.goal_label}${stageDetail ? ` · ${stageDetail}` : ''}`
     : null;
 
   return (

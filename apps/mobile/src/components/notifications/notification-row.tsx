@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { formatRelativeTime } from '@/components/feed/feed-item-header';
+import { InitialAvatar } from '@/components/initial-avatar';
 import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -16,14 +17,31 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export function NotificationRow({ notification }: { notification: Notification }) {
   const theme = useTheme();
   const isUnread = notification.read_at === null;
+  const actorName = notification.actor?.display_name ?? notification.actor?.username ?? null;
 
   const { icon, iconColor, text, onPress } = describe(notification);
 
   return (
     <Surface onPress={onPress} elevated={isUnread} accessibilityLabel={text} style={styles.row}>
-      <View style={[styles.iconCircle, { backgroundColor: theme.backgroundElement }]}>
-        <Ionicons name={icon} size={20} color={iconColor ?? theme.accent} />
-      </View>
+      {actorName ? (
+        // The actor's avatar carries the "who", with a small coloured badge
+        // for the "what" (like/comment/follow) — far more personal than a
+        // bare kind icon. System notifications (no actor) keep the icon.
+        <View style={styles.leading}>
+          <InitialAvatar name={actorName} size={40} />
+          <View
+            style={[
+              styles.kindBadge,
+              { backgroundColor: iconColor ?? theme.accent, borderColor: isUnread ? theme.backgroundSelected : theme.backgroundElevated },
+            ]}>
+            <Ionicons name={icon} size={11} color="#fff" />
+          </View>
+        </View>
+      ) : (
+        <View style={[styles.iconCircle, { backgroundColor: theme.backgroundElement }]}>
+          <Ionicons name={icon} size={20} color={iconColor ?? theme.accent} />
+        </View>
+      )}
       <View style={styles.body}>
         <ThemedText type="default">{text}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -101,6 +119,21 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  leading: {
+    width: 40,
+    height: 40,
+  },
+  kindBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
   },
   body: {
     flex: 1,

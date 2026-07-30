@@ -129,7 +129,7 @@ export default function DiscoverScreen() {
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.searchBarWrapper}>
-          <View style={[styles.searchBar, { backgroundColor: theme.backgroundElement }]}>
+          <View style={[styles.searchBar, { backgroundColor: theme.backgroundElevated }]}>
             <Ionicons name="search" size={18} color={theme.textSecondary} />
             <TextInput
               value={query}

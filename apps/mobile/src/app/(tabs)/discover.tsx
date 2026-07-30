@@ -14,7 +14,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrowsePreviewRow } from '@/components/discover/browse-preview-row';
-import { FeedItemCard } from '@/components/feed/feed-item-card';
 import { CommunityResultRow } from '@/components/search/community-result-row';
 import { PersonResultRow } from '@/components/search/person-result-row';
 import { PrimaryButton } from '@/components/form/primary-button';
@@ -310,7 +309,7 @@ export default function DiscoverScreen() {
                   {content.length > 0 ? (
                     <>
                       {content.map((item) => (
-                        <FeedItemCard key={item.id} item={item} isActive={false} onDeleted={retry} />
+                        <BrowsePreviewRow key={item.id} item={item} />
                       ))}
                       {content.length === resultLimit ? (
                         <ThemedText type="small" themeColor="textSecondary" style={styles.limitNote}>

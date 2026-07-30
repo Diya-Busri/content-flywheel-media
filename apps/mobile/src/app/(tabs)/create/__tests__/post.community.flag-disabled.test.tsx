@@ -3,9 +3,13 @@ import { render } from '@testing-library/react-native';
 
 import CreatePostScreen from '../post';
 
-// communities_v1 defaults to false — no mock override needed. A
-// communityId route param must be ignored entirely in this state (defense
-// in depth beyond the entry point simply not existing).
+// communities_v1 now ships enabled, so force it off here. A communityId
+// route param must be ignored entirely in this state (defense in depth
+// beyond the entry point simply not existing).
+jest.mock('@feedforward/shared', () => {
+  const actual = jest.requireActual('@feedforward/shared');
+  return { ...actual, isFeatureEnabled: (flag: string) => (flag === 'communities_v1' ? false : actual.isFeatureEnabled(flag)) };
+});
 jest.mock('@/hooks/use-theme', () => ({
   useTheme: () => new Proxy({}, { get: () => '#000000' }),
 }));

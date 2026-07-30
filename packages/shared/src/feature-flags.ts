@@ -78,7 +78,7 @@ export const FEATURE_FLAGS = {
   // none of the four RPCs this UI calls (create_community/join_community/
   // leave_community/set_community_mute) are ever reachable from the
   // client, regardless of route.
-  communities_v1: false,
+  communities_v1: true,
   // Task 10.9 — gates poll creation reachability: the Poll row in the
   // Create hub, and the create/poll.tsx composer route itself (redirects
   // back if reached directly while this is false, the same guard

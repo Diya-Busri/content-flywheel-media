@@ -5,8 +5,12 @@ import CreateCommunityScreen from '../create-community';
 
 const mockRouterReplace = jest.fn();
 
-// communities_v1 defaults to false — no mock override needed, this file
-// exercises the real default.
+// communities_v1 now ships enabled, so force it off here to exercise the
+// route guard's flag-off branch regardless of the shipped default.
+jest.mock('@feedforward/shared', () => {
+  const actual = jest.requireActual('@feedforward/shared');
+  return { ...actual, isFeatureEnabled: (flag: string) => (flag === 'communities_v1' ? false : actual.isFeatureEnabled(flag)) };
+});
 jest.mock('@/hooks/use-theme', () => ({
   useTheme: () => new Proxy({}, { get: () => '#000000' }),
 }));

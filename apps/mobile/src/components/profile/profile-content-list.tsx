@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { FeedItemCard } from '@/components/feed/feed-item-card';
+import { ProfileGridTile } from '@/components/profile/profile-grid-tile';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -51,10 +51,9 @@ export function ProfileContentList({
   ownerTabs?: boolean;
 }) {
   const theme = useTheme();
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [tab, setTab] = useState<ProfileTab>('posts');
 
-  const { items, isLoading, isLoadingMore, error, loadMore, refresh } = useProfileFeed(
+  const { items, isLoading, isLoadingMore, error, loadMore } = useProfileFeed(
     contentIsAccessible ? authorId : null
   );
 
@@ -126,17 +125,13 @@ export function ProfileContentList({
 
   return (
     <FlashList<FeedItem>
+      // Two-column browse grid so a full history reads as a scannable wall of
+      // tiles rather than one tall card per post — far less scrolling to find
+      // a given post. The metadata + tabs header spans the full width above it.
+      numColumns={2}
       data={data}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => (
-        <FeedItemCard item={item} isActive={item.id === activeId} onDeleted={refresh} />
-      )}
-      getItemType={(item) => item.kind}
-      onViewableItemsChanged={({ viewableItems }) => {
-        const firstViewable = viewableItems.find((token) => token.isViewable);
-        setActiveId(firstViewable ? String(firstViewable.key) : null);
-      }}
-      viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+      renderItem={({ item }) => <ProfileGridTile item={item} />}
       onEndReached={contentIsAccessible && postsTabActive ? loadMore : undefined}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={listHeader}

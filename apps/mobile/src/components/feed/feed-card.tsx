@@ -63,11 +63,13 @@ export function FeedCard({
       <FeedItemHeader author={post.author} itemId={post.id} createdAt={post.created_at} onDeleted={onDeleted} />
       <PurposeBadge purpose={post.purpose} />
 
-      <View style={styles.mediaWrapper}>
-        <FeedMedia post={post} isActive={isActive} />
-      </View>
+      {post.format !== 'text' && post.media.length > 0 ? (
+        <View style={styles.mediaWrapper}>
+          <FeedMedia post={post} isActive={isActive} />
+        </View>
+      ) : null}
 
-      {post.format !== 'text' && post.caption ? (
+      {post.caption ? (
         <ThemedText type="default" style={styles.caption}>
           {post.caption}
         </ThemedText>

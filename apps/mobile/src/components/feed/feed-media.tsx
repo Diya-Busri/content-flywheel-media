@@ -25,8 +25,12 @@ const DEFAULT_ASPECT_RATIO = 4 / 5;
  * component's own visibility guess.
  */
 export function FeedMedia({ post, isActive }: { post: FeedPost; isActive: boolean }) {
+  // Text-only posts (and any post without media) render no media block at
+  // all — their caption shows as plain text in the card below, matching how
+  // a progress update reads. No tinted panel: one text treatment across the
+  // app, lighter and calmer than boxing a bare sentence.
   if (post.format === 'text' || post.media.length === 0) {
-    return <TextPostBackground caption={post.caption} />;
+    return null;
   }
 
   if (post.format === 'carousel') {
@@ -277,17 +281,6 @@ export function VideoMedia({
   return media;
 }
 
-export function TextPostBackground({ caption }: { caption: string | null }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.textPost, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="subtitle" style={styles.textPostCaption}>
-        {caption}
-      </ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   mediaContainer: {
     width: MEDIA_WIDTH,
@@ -346,18 +339,5 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-  },
-  textPost: {
-    width: MEDIA_WIDTH,
-    // No min-height: the panel hugs its caption (always at least one line, so
-    // it still reads as a deliberate rounded panel) instead of forcing a
-    // cavern of empty tint around short posts — which the old 160 floor did,
-    // made only louder by the white-card contrast.
-    borderRadius: 16,
-    padding: Spacing.three,
-  },
-  textPostCaption: {
-    fontSize: 20,
-    lineHeight: 28,
   },
 });

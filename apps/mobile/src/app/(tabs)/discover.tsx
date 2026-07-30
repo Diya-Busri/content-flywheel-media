@@ -161,12 +161,9 @@ export default function DiscoverScreen() {
             <View style={[styles.guidanceIconCircle, { backgroundColor: theme.backgroundSelected }]}>
               <Ionicons name="play-circle-outline" size={18} color={theme.accent} />
             </View>
-            <View style={styles.guidanceText}>
-              <ThemedText type="smallBold">Watch videos</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                A full-screen feed of video posts from across Zolop.
-              </ThemedText>
-            </View>
+            <ThemedText type="smallBold" style={styles.guidanceText}>
+              Watch videos
+            </ThemedText>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Surface>
         ) : null}

@@ -79,15 +79,23 @@ test('shows the empty-state message when the browse list has loaded with zero it
   expect(view.getByText(/Nothing to browse yet/)).toBeTruthy();
 });
 
-test('renders browsable items through FeedItemCard', async () => {
+// Browse now renders the compact BrowsePreviewRow (not the mocked
+// FeedItemCard), which reads each item's own payload and shows its title, so
+// these fixtures carry a real per-kind payload and assert on the title text.
+const oppItem = (id: string, title: string) => ({ id, kind: 'opportunity', opportunity: { title, description: 'd' } });
+
+test('renders browsable items as compact rows showing their title', async () => {
   mockUseSearchValue = {
     ...BASE_MOCK,
     hasBrowsed: true,
-    browseItems: [{ id: 'opp-1', kind: 'opportunity' }, { id: 'rec-1', kind: 'recommendation' }],
+    browseItems: [
+      oppItem('opp-1', 'Opportunity One'),
+      { id: 'rec-1', kind: 'recommendation', recommendation: { title: 'Recommendation One', reason: 'why' } },
+    ],
   };
   const view = await render(<DiscoverScreen />);
-  expect(view.getByText('item:opp-1')).toBeTruthy();
-  expect(view.getByText('item:rec-1')).toBeTruthy();
+  expect(view.getByText('Opportunity One')).toBeTruthy();
+  expect(view.getByText('Recommendation One')).toBeTruthy();
 });
 
 test('shows a stale-results banner when offline with an already-loaded browse list', async () => {
@@ -95,11 +103,11 @@ test('shows a stale-results banner when offline with an already-loaded browse li
     ...BASE_MOCK,
     isOnline: false,
     hasBrowsed: true,
-    browseItems: [{ id: 'opp-1', kind: 'opportunity' }],
+    browseItems: [oppItem('opp-1', 'Opportunity One')],
   };
   const view = await render(<DiscoverScreen />);
   expect(view.getByText(/Results below may be out of date/)).toBeTruthy();
-  expect(view.getByText('item:opp-1')).toBeTruthy();
+  expect(view.getByText('Opportunity One')).toBeTruthy();
 });
 
 test('renders at most a fixed preview of browse items, not the full list', async () => {
@@ -107,18 +115,18 @@ test('renders at most a fixed preview of browse items, not the full list', async
     ...BASE_MOCK,
     hasBrowsed: true,
     browseItems: [
-      { id: 'b1', kind: 'opportunity' },
-      { id: 'b2', kind: 'recommendation' },
-      { id: 'b3', kind: 'help_request' },
-      { id: 'b4', kind: 'poll' },
-      { id: 'b5', kind: 'offer' },
+      oppItem('b1', 'Browse One'),
+      oppItem('b2', 'Browse Two'),
+      oppItem('b3', 'Browse Three'),
+      oppItem('b4', 'Browse Four'),
+      oppItem('b5', 'Browse Five'),
     ],
   };
   const view = await render(<DiscoverScreen />);
   // Preview cap is 3 — the first three render, the rest do not.
-  expect(view.getByText('item:b1')).toBeTruthy();
-  expect(view.getByText('item:b2')).toBeTruthy();
-  expect(view.getByText('item:b3')).toBeTruthy();
-  expect(view.queryByText('item:b4')).toBeNull();
-  expect(view.queryByText('item:b5')).toBeNull();
+  expect(view.getByText('Browse One')).toBeTruthy();
+  expect(view.getByText('Browse Two')).toBeTruthy();
+  expect(view.getByText('Browse Three')).toBeTruthy();
+  expect(view.queryByText('Browse Four')).toBeNull();
+  expect(view.queryByText('Browse Five')).toBeNull();
 });

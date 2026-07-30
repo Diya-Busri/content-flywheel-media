@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BrowsePreviewRow } from '@/components/discover/browse-preview-row';
 import { FeedItemCard } from '@/components/feed/feed-item-card';
 import { CommunityResultRow } from '@/components/search/community-result-row';
 import { PersonResultRow } from '@/components/search/person-result-row';
@@ -232,7 +233,7 @@ export default function DiscoverScreen() {
                   Browse
                 </ThemedText>
                 {browseItems.slice(0, BROWSE_PREVIEW_COUNT).map((item) => (
-                  <FeedItemCard key={item.id} item={item} isActive={false} onDeleted={retryBrowse} />
+                  <BrowsePreviewRow key={item.id} item={item} />
                 ))}
               </View>
             </ScrollView>

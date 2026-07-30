@@ -52,7 +52,10 @@ const BASE_SEARCH = {
   isOnline: true,
   retry: jest.fn(),
   resultLimit: 20,
-  browseItems: [{ id: 'b1' }],
+  // Browse renders BrowsePreviewRow, which reads the item's payload — give it
+  // a real per-kind payload so the row renders (this suite only needs the
+  // ScrollView mounted, not the browse content itself).
+  browseItems: [{ id: 'b1', kind: 'opportunity', opportunity: { title: 'Browse item', description: 'd' } }],
   isBrowseLoading: false,
   browseError: null,
   hasBrowsed: true,
@@ -77,9 +80,9 @@ test('renders the Suggested accounts section with a row when suggestions load', 
 
   expect(view.getByText('Suggested accounts')).toBeTruthy();
   expect(view.getByText('Alice')).toBeTruthy();
-  // Browse (an existing module) is unchanged and still present.
+  // Browse (an existing module) is still present, now as compact rows.
   expect(view.getByText('Browse')).toBeTruthy();
-  expect(view.getByText('item:b1')).toBeTruthy();
+  expect(view.getByText('Browse item')).toBeTruthy();
 });
 
 test('tapping a suggested account navigates to their profile', async () => {

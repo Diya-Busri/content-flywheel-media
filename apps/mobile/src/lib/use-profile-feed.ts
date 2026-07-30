@@ -11,13 +11,35 @@ function itemId(item: FeedItem): string {
 }
 
 /**
- * A single author's content history, reverse-chronological — the
- * profile-screen counterpart to feed-context.tsx's own personalized-feed
- * fetcher, backed by get_profile_feed() instead of get_opportunity_feed().
- * Re-fetches from scratch whenever authorId changes (navigating between
- * profiles), not shared/global state.
+ * Which content history to load. `author` is one profile's own posts
+ * (get_profile_feed, cursor by author). `saved` and `cheered` are the
+ * caller's own bookmarks / likes (get_saved_feed / get_cheered_feed, scoped
+ * to auth.uid(), no author) — the private Saved/Cheered tabs on the owner's
+ * own profile. All three share the same RETURNS TABLE shape, so the fetch,
+ * mapping and cursor pagination below are identical bar the RPC call.
  */
-export function useProfileFeed(authorId: string | null) {
+export type ProfileFeedSource =
+  | { type: 'author'; authorId: string | null }
+  | { type: 'saved' }
+  | { type: 'cheered' };
+
+/**
+ * A single content history, reverse-chronological — the profile-screen
+ * counterpart to feed-context.tsx's own personalized-feed fetcher. Backed by
+ * get_profile_feed / get_saved_feed / get_cheered_feed depending on `source`.
+ * Re-fetches from scratch whenever the source changes (navigating between
+ * profiles, or switching the owner's Posts/Saved/Cheered tab), not
+ * shared/global state.
+ */
+export function useProfileFeed(source: ProfileFeedSource) {
+  // Depend on the discriminant + authorId (primitives) rather than the source
+  // object, which the caller rebuilds every render — otherwise fetchPage's
+  // identity would churn and the reset effect would loop.
+  const sourceType = source.type;
+  const authorId = source.type === 'author' ? source.authorId : null;
+  // 'author' needs a resolved id before it can fetch; saved/cheered are always
+  // ready (they read auth.uid() server-side, no parameter).
+  const enabled = source.type === 'author' ? authorId !== null : true;
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -26,12 +48,13 @@ export function useProfileFeed(authorId: string | null) {
   const [lastSeq, setLastSeq] = useState<number | null>(null);
 
   const fetchPage = useCallback(async (cursorSeq: number | null) => {
-    if (!supabase || !authorId) return { items: [] as FeedItem[], rawCount: 0, lastSeq: null as number | null };
-    const { data, error: fetchError } = await supabase.rpc('get_profile_feed', {
-      p_author_id: authorId,
-      p_cursor_seq: cursorSeq,
-      p_limit: PAGE_SIZE,
-    });
+    if (!supabase || !enabled) return { items: [] as FeedItem[], rawCount: 0, lastSeq: null as number | null };
+    const { data, error: fetchError } =
+      sourceType === 'author'
+        ? await supabase.rpc('get_profile_feed', { p_author_id: authorId, p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
+        : sourceType === 'saved'
+          ? await supabase.rpc('get_saved_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
+          : await supabase.rpc('get_cheered_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE });
     if (fetchError) throw fetchError;
     const rows = (data as FeedItemRpcRow[] | null) ?? [];
     const mapped = rows.map(mapRpcRowToFeedItem).filter((item): item is FeedItem => item !== null);
@@ -41,7 +64,7 @@ export function useProfileFeed(authorId: string | null) {
       rawCount: rows.length,
       lastSeq: rows.length > 0 ? rows[rows.length - 1].seq : null,
     };
-  }, [authorId]);
+  }, [sourceType, authorId, enabled]);
 
   // F9.5 — a retry/refresh affordance, matching useProfile's/useCommunity's
   // own refresh: load shape. No isMounted guard (unlike the mount effect
@@ -60,7 +83,7 @@ export function useProfileFeed(authorId: string | null) {
       setHasMore(page.rawCount === PAGE_SIZE);
       setLastSeq(page.lastSeq);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load this profile’s posts.');
+      setError(err instanceof Error ? err.message : 'Could not load.');
     } finally {
       setIsLoading(false);
     }
@@ -89,7 +112,7 @@ export function useProfileFeed(authorId: string | null) {
       })
       .catch((err) => {
         if (!isMounted) return;
-        setError(err instanceof Error ? err.message : 'Could not load this profile’s posts.');
+        setError(err instanceof Error ? err.message : 'Could not load.');
         setIsLoading(false);
       });
 

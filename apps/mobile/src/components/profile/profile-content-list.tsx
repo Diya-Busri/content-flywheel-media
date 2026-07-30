@@ -8,7 +8,7 @@ import { ProfileGridTile } from '@/components/profile/profile-grid-tile';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useProfileFeed } from '@/lib/use-profile-feed';
+import { useProfileFeed, type ProfileFeedSource } from '@/lib/use-profile-feed';
 
 type ProfileTab = 'posts' | 'saved' | 'cheered';
 
@@ -53,14 +53,19 @@ export function ProfileContentList({
   const theme = useTheme();
   const [tab, setTab] = useState<ProfileTab>('posts');
 
-  const { items, isLoading, isLoadingMore, error, loadMore } = useProfileFeed(
-    contentIsAccessible ? authorId : null
-  );
+  // The active tab picks the feed source: Posts is this profile's own history
+  // (author-scoped); Saved/Cheered are the caller's private bookmarks/likes
+  // (auth.uid()-scoped, owner-only). Switching tabs re-fetches from scratch.
+  const source: ProfileFeedSource =
+    tab === 'saved'
+      ? { type: 'saved' }
+      : tab === 'cheered'
+        ? { type: 'cheered' }
+        : { type: 'author', authorId: contentIsAccessible ? authorId : null };
 
-  // Only Posts has a data source today; Saved/Cheered render their own
-  // empty state until their RPCs land.
-  const postsTabActive = !ownerTabs || tab === 'posts';
-  const data = contentIsAccessible && !isLoading && !error && postsTabActive ? items : [];
+  const { items, isLoading, isLoadingMore, error, loadMore } = useProfileFeed(source);
+
+  const data = contentIsAccessible && !isLoading && !error ? items : [];
 
   const tabBar = ownerTabs ? (
     <View style={styles.tabBar}>
@@ -97,11 +102,11 @@ export function ProfileContentList({
         This account is private. Follow to see their posts.
       </ThemedText>
     </View>
-  ) : postsTabActive && isLoading ? (
+  ) : isLoading ? (
     <View style={styles.status}>
       <ActivityIndicator />
     </View>
-  ) : postsTabActive && error ? (
+  ) : error ? (
     <View style={styles.status}>
       <ThemedText type="small" style={{ color: theme.error }}>
         {error}
@@ -132,10 +137,10 @@ export function ProfileContentList({
       data={data}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => <ProfileGridTile item={item} />}
-      onEndReached={contentIsAccessible && postsTabActive ? loadMore : undefined}
+      onEndReached={contentIsAccessible ? loadMore : undefined}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={listHeader}
-      ListFooterComponent={isLoadingMore && postsTabActive ? <ActivityIndicator style={styles.footer} /> : null}
+      ListFooterComponent={isLoadingMore ? <ActivityIndicator style={styles.footer} /> : null}
     />
   );
 }

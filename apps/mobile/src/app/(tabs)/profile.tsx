@@ -159,7 +159,7 @@ export default function ProfileScreen() {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <ProfileContentList authorId={profile.id} contentIsAccessible header={header} />
+        <ProfileContentList authorId={profile.id} contentIsAccessible header={header} ownerTabs />
       </SafeAreaView>
     </ThemedView>
   );

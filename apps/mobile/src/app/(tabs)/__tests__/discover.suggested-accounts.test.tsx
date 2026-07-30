@@ -29,6 +29,15 @@ jest.mock('@/lib/use-suggested-accounts', () => ({
   useSuggestedAccounts: () => mockSuggested,
 }));
 
+// Suggested-account rows now carry an inline Follow button (useFollowAccount →
+// useAuth, useNetworkStatus); stub both so the rows render without providers.
+jest.mock('@/lib/use-follow', () => ({
+  useFollowAccount: () => ({ follow: jest.fn().mockResolvedValue({ ok: true }), unfollow: jest.fn() }),
+}));
+jest.mock('@/hooks/use-network-status', () => ({
+  useNetworkStatus: () => ({ isOnline: true }),
+}));
+
 // Non-empty browseItems so the hub ScrollView (which contains the Suggested
 // Accounts section) is mounted; empty query keeps us in the browse branch.
 const BASE_SEARCH = {

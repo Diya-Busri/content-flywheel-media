@@ -217,16 +217,16 @@ export default function DiscoverScreen() {
                   suggestions (mirrors FeedEmptyState's own present-or-absent
                   posture); a failed/empty/offline fetch simply omits it, and
                   the hub's existing offline banner above still applies.
-                  Navigate-only PersonResultRow reuse — no follow affordance,
-                  since the follow-capable row is private to feed-empty-state
-                  and coupled to Home's feed-context. */}
+                  PersonResultRow with `showFollow` so each suggestion can be
+                  followed inline (via useFollowAccount — no feed-context
+                  coupling), the key action for a "who to follow" module. */}
               {suggestedAccounts.length > 0 ? (
                 <View style={styles.section}>
                   <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabel}>
                     Suggested accounts
                   </ThemedText>
                   {suggestedAccounts.slice(0, SUGGESTED_PREVIEW_COUNT).map((account) => (
-                    <PersonResultRow key={account.id} profile={account} />
+                    <PersonResultRow key={account.id} profile={account} showFollow />
                   ))}
                 </View>
               ) : null}

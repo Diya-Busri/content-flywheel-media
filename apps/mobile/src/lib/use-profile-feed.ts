@@ -1,6 +1,7 @@
 import type { FeedItem } from '@feedforward/shared';
 import { useCallback, useEffect, useState } from 'react';
 
+import { subscribeFeedItemDeleted } from '@/lib/feed-item-events';
 import { mapRpcRowToFeedItem, resolveMediaUrls, type FeedItemRpcRow } from '@/lib/feed-item-mapping';
 import { supabase } from '@/lib/supabase';
 
@@ -139,6 +140,18 @@ export function useProfileFeed(source: ProfileFeedSource) {
       setIsLoadingMore(false);
     }
   }, [fetchPage, hasMore, isLoadingMore, items.length, lastSeq]);
+
+  // Keep the list in sync when an item is deleted elsewhere (e.g. from the
+  // /post detail screen this grid navigates to) — drop it locally rather than
+  // refetching the whole page. Subscribed once; the listener uses the state
+  // updater form so it needs no dependency on the current items.
+  useEffect(
+    () =>
+      subscribeFeedItemDeleted((deletedId) => {
+        setItems((prev) => prev.filter((item) => itemId(item) !== deletedId));
+      }),
+    []
+  );
 
   return { items, isLoading, isLoadingMore, hasMore, error, loadMore, refresh };
 }

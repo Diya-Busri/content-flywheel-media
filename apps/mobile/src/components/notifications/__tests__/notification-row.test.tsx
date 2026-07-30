@@ -39,21 +39,21 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('a like renders "<name> liked your post"', async () => {
+test('a like renders "<name> cheered your post"', async () => {
   const view = await render(<NotificationRow notification={makeNotification({ kind: 'new_like' })} />);
-  expect(view.getByText('Liker liked your post')).toBeTruthy();
+  expect(view.getByText('Liker cheered your post')).toBeTruthy();
 });
 
 test('tapping a like notification opens the liker\'s profile', async () => {
   const view = await render(<NotificationRow notification={makeNotification({ kind: 'new_like' })} />);
-  fireEvent.press(view.getByText('Liker liked your post'));
+  fireEvent.press(view.getByText('Liker cheered your post'));
   expect(mockRouterPush).toHaveBeenCalledWith('/profile/liker');
 });
 
 test('a like with no actor still renders and is not tappable', async () => {
   const view = await render(<NotificationRow notification={makeNotification({ kind: 'new_like', actor: null })} />);
-  expect(view.getByText('Someone liked your post')).toBeTruthy();
-  fireEvent.press(view.getByText('Someone liked your post'));
+  expect(view.getByText('Someone cheered your post')).toBeTruthy();
+  fireEvent.press(view.getByText('Someone cheered your post'));
   expect(mockRouterPush).not.toHaveBeenCalled();
 });
 

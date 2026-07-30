@@ -29,7 +29,7 @@ test('the like button is labeled and its accessibilityState reflects liked', asy
   const view = await render(
     <EngagementRow post={{ ...BASE_POST, liked: true }} onToggleLike={noop} onToggleBookmark={noop} onShare={noop} onPressComments={noop} />
   );
-  const button = view.getByLabelText('Unlike. 3 likes.');
+  const button = view.getByLabelText('Uncheer. 3 cheers.');
   expect(button.props.accessibilityState.selected).toBe(true);
 });
 

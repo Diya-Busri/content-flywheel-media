@@ -87,12 +87,14 @@ function describe(notification: Notification): {
       const name = notification.actor?.display_name ?? notification.actor?.username ?? 'Someone';
       // Same destination as new_follower — tapping "who noticed me" goes to
       // that person's profile (the one existing screen that cleanly answers
-      // it). The heart + like-red colour reuse the engagement row's own
-      // like visual language so the notification reads as a like at a glance.
+      // it). The flame + warm colour reuse the engagement row's own cheer
+      // visual language so the notification reads as a cheer at a glance
+      // (the reaction is stored as a "like" internally; only the wording is
+      // reframed — see the Cheer reframe).
       return {
-        icon: 'heart',
-        iconColor: '#FF6B6B',
-        text: `${name} liked your post`,
+        icon: 'flame',
+        iconColor: '#F59E0B',
+        text: `${name} cheered your post`,
         onPress: notification.actor ? () => router.push(`/profile/${notification.actor!.username}`) : undefined,
       };
     }

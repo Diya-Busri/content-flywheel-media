@@ -31,13 +31,13 @@ export function EngagementRow({
       <Pressable
         onPress={onToggleLike}
         accessibilityRole="button"
-        accessibilityLabel={`${post.liked ? 'Unlike' : 'Like'}. ${post.like_count} ${post.like_count === 1 ? 'like' : 'likes'}.`}
+        accessibilityLabel={`${post.liked ? 'Uncheer' : 'Cheer'}. ${post.like_count} ${post.like_count === 1 ? 'cheer' : 'cheers'}.`}
         accessibilityState={{ selected: post.liked }}
         style={styles.action}>
         <Ionicons
-          name={post.liked ? 'heart' : 'heart-outline'}
+          name={post.liked ? 'flame' : 'flame-outline'}
           size={20}
-          color={post.liked ? '#FF6B6B' : theme.text}
+          color={post.liked ? '#F59E0B' : theme.text}
         />
         <ThemedText type="small" themeColor="textSecondary">
           {formatCount(post.like_count)}

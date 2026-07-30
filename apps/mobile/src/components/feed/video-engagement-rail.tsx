@@ -32,12 +32,12 @@ export function VideoEngagementRail({
   return (
     <View style={styles.rail}>
       <RailAction
-        icon={post.liked ? 'heart' : 'heart-outline'}
-        color={post.liked ? '#FF6B6B' : '#fff'}
+        icon={post.liked ? 'flame' : 'flame-outline'}
+        color={post.liked ? '#F59E0B' : '#fff'}
         count={post.like_count}
         onPress={onToggleLike}
         selected={post.liked}
-        label={`${post.liked ? 'Unlike' : 'Like'}. ${post.like_count} ${post.like_count === 1 ? 'like' : 'likes'}.`}
+        label={`${post.liked ? 'Uncheer' : 'Cheer'}. ${post.like_count} ${post.like_count === 1 ? 'cheer' : 'cheers'}.`}
       />
       <RailAction
         icon="chatbubble"

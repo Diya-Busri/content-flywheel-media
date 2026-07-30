@@ -150,6 +150,7 @@ function RootNavigator() {
             header title. */}
         <Stack.Screen name="profile/[username]" options={{ headerShown: true, title: 'Profile' }} />
         <Stack.Screen name="comments/[feedItemId]" options={{ headerShown: true, title: 'Comments' }} />
+        <Stack.Screen name="post/[feedItemId]" options={{ headerShown: true, title: 'Post' }} />
         <Stack.Screen name="ai-guidance" options={{ headerShown: true, title: 'Ask for guidance' }} />
         <Stack.Screen name="blocked-accounts" options={{ headerShown: true, title: 'Blocked accounts' }} />
         <Stack.Screen name="report" options={{ headerShown: true, title: 'Report' }} />

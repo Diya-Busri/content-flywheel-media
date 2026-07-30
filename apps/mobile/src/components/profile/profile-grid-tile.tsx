@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { stashFeedItem } from '@/lib/feed-item-handoff';
 
 type TileContent = { thumbUrl: string | null; isVideo: boolean; text: string };
 
@@ -53,18 +54,23 @@ function describe(item: FeedItem): TileContent {
 /**
  * One square tile in the profile's browse grid. Media items show their
  * thumbnail (with a play badge for video); text-first items show a snippet
- * on a plain surface. Tapping opens the item's thread — the one existing
- * per-item screen; a richer post detail (the full card plus its actions) is
- * a follow-up.
+ * on a plain surface. Tapping opens the item's full detail (the whole card
+ * plus its actions) — the item is handed over in memory so the detail screen
+ * needs no re-fetch.
  */
 export function ProfileGridTile({ item }: { item: FeedItem }) {
   const theme = useTheme();
   const { thumbUrl, isVideo, text } = describe(item);
 
+  const openDetail = () => {
+    stashFeedItem(item);
+    router.push(`/post/${item.id}`);
+  };
+
   return (
     <View style={styles.cell}>
       <Pressable
-        onPress={() => router.push(`/comments/${item.id}`)}
+        onPress={openDetail}
         accessibilityRole="button"
         accessibilityLabel={text ? text.slice(0, 80) : 'Open post'}
         style={({ pressed }) => [

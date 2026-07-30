@@ -165,6 +165,12 @@ export function VideoMedia({
   const player = useVideoPlayer(url ?? '', (instance) => {
     instance.loop = true;
     instance.muted = variant !== 'fullscreen';
+    instance.volume = 1;
+    // 'doNotMix' puts the immersive feed on the iOS playback audio session,
+    // so sound plays at full media volume (and in silent mode) rather than
+    // the quiet ambient/ring level. Muted inline cards keep mixing so they
+    // never interrupt the user's own audio.
+    instance.audioMixingMode = variant === 'fullscreen' ? 'doNotMix' : 'mixWithOthers';
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
 

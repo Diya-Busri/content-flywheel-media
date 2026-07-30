@@ -110,8 +110,9 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    gap: Spacing.two,
     marginHorizontal: Spacing.three,
     marginBottom: Spacing.two,
   },

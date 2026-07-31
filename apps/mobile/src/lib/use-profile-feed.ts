@@ -16,13 +16,15 @@ function itemId(item: FeedItem): string {
  * (get_profile_feed, cursor by author). `saved` and `cheered` are the
  * caller's own bookmarks / likes (get_saved_feed / get_cheered_feed, scoped
  * to auth.uid(), no author) — the private Saved/Cheered tabs on the owner's
- * own profile. All three share the same RETURNS TABLE shape, so the fetch,
- * mapping and cursor pagination below are identical bar the RPC call.
+ * own profile. `community` is one community's posts (get_community_feed, cursor
+ * by community). All share the same RETURNS TABLE shape, so the fetch, mapping
+ * and cursor pagination below are identical bar the RPC call.
  */
 export type ProfileFeedSource =
   | { type: 'author'; authorId: string | null }
   | { type: 'saved' }
-  | { type: 'cheered' };
+  | { type: 'cheered' }
+  | { type: 'community'; communityId: string | null };
 
 /**
  * A single content history, reverse-chronological — the profile-screen
@@ -38,9 +40,11 @@ export function useProfileFeed(source: ProfileFeedSource) {
   // identity would churn and the reset effect would loop.
   const sourceType = source.type;
   const authorId = source.type === 'author' ? source.authorId : null;
-  // 'author' needs a resolved id before it can fetch; saved/cheered are always
-  // ready (they read auth.uid() server-side, no parameter).
-  const enabled = source.type === 'author' ? authorId !== null : true;
+  const communityId = source.type === 'community' ? source.communityId : null;
+  // 'author'/'community' need a resolved id before they can fetch; saved/cheered
+  // are always ready (they read auth.uid() server-side, no parameter).
+  const enabled =
+    source.type === 'author' ? authorId !== null : source.type === 'community' ? communityId !== null : true;
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -55,7 +59,13 @@ export function useProfileFeed(source: ProfileFeedSource) {
         ? await supabase.rpc('get_profile_feed', { p_author_id: authorId, p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
         : sourceType === 'saved'
           ? await supabase.rpc('get_saved_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
-          : await supabase.rpc('get_cheered_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE });
+          : sourceType === 'cheered'
+            ? await supabase.rpc('get_cheered_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
+            : await supabase.rpc('get_community_feed', {
+                p_community_id: communityId,
+                p_cursor_seq: cursorSeq,
+                p_limit: PAGE_SIZE,
+              });
     if (fetchError) throw fetchError;
     const rows = (data as FeedItemRpcRow[] | null) ?? [];
     const mapped = rows.map(mapRpcRowToFeedItem).filter((item): item is FeedItem => item !== null);
@@ -65,7 +75,7 @@ export function useProfileFeed(source: ProfileFeedSource) {
       rawCount: rows.length,
       lastSeq: rows.length > 0 ? rows[rows.length - 1].seq : null,
     };
-  }, [sourceType, authorId, enabled]);
+  }, [sourceType, authorId, communityId, enabled]);
 
   // F9.5 — a retry/refresh affordance, matching useProfile's/useCommunity's
   // own refresh: load shape. No isMounted guard (unlike the mount effect

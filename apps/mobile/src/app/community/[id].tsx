@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { isFeatureEnabled } from '@feedforward/shared';
+import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BrowsePreviewRow } from '@/components/discover/browse-preview-row';
 import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -14,6 +16,7 @@ import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmDestructiveAction } from '@/lib/confirm-action';
 import { useCommunity } from '@/lib/use-communities';
+import { useProfileFeed } from '@/lib/use-profile-feed';
 
 const COMMUNITIES_ENABLED = isFeatureEnabled('communities_v1');
 
@@ -37,6 +40,10 @@ export default function CommunityDetailScreen() {
     useCommunity(id);
   const [actionError, setActionError] = useState<string | null>(null);
   const { isOnline } = useNetworkStatus();
+
+  // The community's own posts, shown to members (you join to see the feed).
+  // Null community id while loading or for non-members disables the fetch.
+  const feed = useProfileFeed({ type: 'community', communityId: membership.isMember ? (id ?? null) : null });
 
   useEffect(() => {
     if (!COMMUNITIES_ENABLED) {
@@ -127,76 +134,103 @@ export default function CommunityDetailScreen() {
 
   const isOwner = membership.role === 'owner';
 
+  const listHeader = (
+    <View style={styles.header}>
+      <ThemedText type="title">{community.name}</ThemedText>
+
+      {community.description ? (
+        <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
+          {community.description}
+        </ThemedText>
+      ) : null}
+
+      <View style={[styles.metaRow, { borderColor: theme.border }]}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Owner
+        </ThemedText>
+        <ThemedText type="small">{ownerName ?? 'Unknown'}</ThemedText>
+      </View>
+      <View style={[styles.metaRow, { borderColor: theme.border }]}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Members
+        </ThemedText>
+        <ThemedText type="small">{memberCount ?? '—'}</ThemedText>
+      </View>
+
+      {actionError ? (
+        <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
+          {actionError}
+        </ThemedText>
+      ) : null}
+
+      {!isOnline ? (
+        <OfflineNotice message="You're offline. Connect to the internet to join, leave, or change settings." />
+      ) : null}
+
+      {!membership.isMember ? (
+        <PrimaryButton label="Join" onPress={handleJoin} isLoading={isMutating} disabled={!isOnline} />
+      ) : (
+        <>
+          <PrimaryButton label="New post" onPress={handleCreatePost} />
+
+          <View style={[styles.toggleRow, { borderColor: theme.border }]}>
+            <ThemedText type="default">Mute</ThemedText>
+            {isMutating ? (
+              <ActivityIndicator size="small" />
+            ) : (
+              <Switch
+                value={membership.isMuted}
+                onValueChange={handleMuteToggle}
+                disabled={!isOnline}
+                trackColor={{ true: theme.accent, false: theme.border }}
+                thumbColor="#FFFFFF"
+                accessibilityRole="switch"
+                accessibilityState={{ checked: membership.isMuted }}
+              />
+            )}
+          </View>
+
+          {!isOwner ? (
+            <PrimaryButton
+              label="Leave"
+              variant="secondary"
+              onPress={handleLeave}
+              isLoading={isMutating}
+              disabled={!isOnline}
+            />
+          ) : null}
+
+          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.feedLabel}>
+            Posts
+          </ThemedText>
+          {feed.isLoading ? (
+            <ActivityIndicator style={styles.feedStatus} />
+          ) : feed.error ? (
+            <ThemedText type="small" style={[styles.feedStatus, { color: theme.error }]}>
+              {feed.error}
+            </ThemedText>
+          ) : feed.items.length === 0 ? (
+            <ThemedText type="default" themeColor="textSecondary" style={styles.feedStatus}>
+              No posts yet — be the first.
+            </ThemedText>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
+
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['bottom', 'left', 'right']}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <ThemedText type="title">{community.name}</ThemedText>
-
-          {community.description ? (
-            <ThemedText type="default" themeColor="textSecondary" style={styles.description}>
-              {community.description}
-            </ThemedText>
-          ) : null}
-
-          <View style={[styles.metaRow, { borderColor: theme.border }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Owner
-            </ThemedText>
-            <ThemedText type="small">{ownerName ?? 'Unknown'}</ThemedText>
-          </View>
-          <View style={[styles.metaRow, { borderColor: theme.border }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Members
-            </ThemedText>
-            <ThemedText type="small">{memberCount ?? '—'}</ThemedText>
-          </View>
-
-          {actionError ? (
-            <ThemedText type="small" style={[styles.error, { color: theme.error }]}>
-              {actionError}
-            </ThemedText>
-          ) : null}
-
-          {!isOnline ? (
-            <OfflineNotice message="You're offline. Connect to the internet to join, leave, or change settings." />
-          ) : null}
-
-          {!membership.isMember ? (
-            <PrimaryButton label="Join" onPress={handleJoin} isLoading={isMutating} disabled={!isOnline} />
-          ) : (
-            <>
-              <PrimaryButton label="New post" onPress={handleCreatePost} />
-
-              <View style={[styles.toggleRow, { borderColor: theme.border }]}>
-                <ThemedText type="default">Mute</ThemedText>
-                {isMutating ? (
-                  <ActivityIndicator size="small" />
-                ) : (
-                  <Switch
-                    value={membership.isMuted}
-                    onValueChange={handleMuteToggle}
-                    disabled={!isOnline}
-                    trackColor={{ true: theme.accent, false: theme.border }}
-                    thumbColor="#FFFFFF"
-                    accessibilityRole="switch"
-                    accessibilityState={{ checked: membership.isMuted }}
-                  />
-                )}
-              </View>
-
-              {!isOwner ? (
-                <PrimaryButton
-                  label="Leave"
-                  variant="secondary"
-                  onPress={handleLeave}
-                  isLoading={isMutating}
-                  disabled={!isOnline}
-                />
-              ) : null}
-            </>
-          )}
-        </ScrollView>
+        <FlashList
+          data={feed.items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <BrowsePreviewRow item={item} />}
+          ListHeaderComponent={listHeader}
+          onEndReached={membership.isMember ? feed.loadMore : undefined}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={feed.isLoadingMore ? <ActivityIndicator style={styles.feedStatus} /> : null}
+        />
       </SafeAreaView>
     </ThemedView>
   );
@@ -214,12 +248,20 @@ const styles = StyleSheet.create({
   centerText: {
     textAlign: 'center',
   },
-  content: {
+  header: {
     padding: Spacing.four,
     gap: Spacing.three,
   },
   description: {
     marginTop: -Spacing.two,
+  },
+  feedLabel: {
+    marginTop: Spacing.two,
+    textTransform: 'uppercase',
+  },
+  feedStatus: {
+    paddingVertical: Spacing.three,
+    textAlign: 'center',
   },
   metaRow: {
     flexDirection: 'row',

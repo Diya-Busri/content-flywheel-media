@@ -184,6 +184,39 @@ export interface Community {
   updated_at: string;
 }
 
+/** How often a challenge participant is meant to log. */
+export type ChallengeCadence = "daily" | "weekly";
+
+/** Matches public.challenges — a community's time-boxed group challenge. */
+export interface Challenge {
+  id: string;
+  community_id: string;
+  creator_id: string;
+  title: string;
+  description: string | null;
+  cadence: ChallengeCadence;
+  starts_on: string;
+  ends_on: string;
+  created_at: string;
+}
+
+/**
+ * Return shape of get_community_challenges — a challenge plus its participant
+ * count and whether the caller has joined (the two fields a list needs beyond
+ * the row itself).
+ */
+export interface CommunityChallenge {
+  id: string;
+  title: string;
+  description: string | null;
+  cadence: ChallengeCadence;
+  starts_on: string;
+  ends_on: string;
+  creator_id: string;
+  participant_count: number;
+  joined: boolean;
+}
+
 /**
  * The only two roles in Version 1's community model — no moderators, no
  * further granularity. Not the fuller {slug,label}[] domain-config shape

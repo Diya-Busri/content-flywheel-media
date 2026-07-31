@@ -18,6 +18,7 @@ jest.mock('@/hooks/use-theme', () => ({
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: (...args: unknown[]) => mockRouterReplace(...args) },
   useLocalSearchParams: () => ({ id: 'community-1' }),
+  useFocusEffect: () => {},
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 

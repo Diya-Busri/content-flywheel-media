@@ -33,6 +33,7 @@ jest.mock('@/hooks/use-network-status', () => ({
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn() },
   useLocalSearchParams: () => ({ id: 'community-1' }),
+  useFocusEffect: () => {},
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 

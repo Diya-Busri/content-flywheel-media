@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { isFeatureEnabled } from '@feedforward/shared';
 import { FlashList } from '@shopify/flash-list';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ChallengeCard } from '@/components/community/challenge-card';
 import { BrowsePreviewRow } from '@/components/discover/browse-preview-row';
 import { OfflineNotice } from '@/components/form/offline-notice';
 import { PrimaryButton } from '@/components/form/primary-button';
@@ -14,6 +15,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
+import { useCommunityChallenges } from '@/lib/use-challenges';
 import { confirmDestructiveAction } from '@/lib/confirm-action';
 import { useCommunity } from '@/lib/use-communities';
 import { useProfileFeed } from '@/lib/use-profile-feed';
@@ -44,6 +46,16 @@ export default function CommunityDetailScreen() {
   // The community's own posts, shown to members (you join to see the feed).
   // Null community id while loading or for non-members disables the fetch.
   const feed = useProfileFeed({ type: 'community', communityId: membership.isMember ? (id ?? null) : null });
+
+  // The community's challenges (members only). Refresh on focus so a challenge
+  // just created on the create-challenge screen appears on return.
+  const challenges = useCommunityChallenges(membership.isMember ? id : undefined);
+  const refreshChallenges = challenges.refresh;
+  useFocusEffect(
+    useCallback(() => {
+      if (membership.isMember) refreshChallenges();
+    }, [membership.isMember, refreshChallenges])
+  );
 
   useEffect(() => {
     if (!COMMUNITIES_ENABLED) {
@@ -200,6 +212,38 @@ export default function CommunityDetailScreen() {
             />
           ) : null}
 
+          <View style={styles.sectionHeaderRow}>
+            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.sectionLabelText}>
+              Challenges
+            </ThemedText>
+            <Pressable
+              onPress={() => id && router.push({ pathname: '/create-challenge', params: { communityId: id } })}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="New challenge">
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                New
+              </ThemedText>
+            </Pressable>
+          </View>
+          {challenges.isLoading ? (
+            <ActivityIndicator style={styles.feedStatus} />
+          ) : challenges.error ? (
+            <ThemedText type="small" style={[styles.feedStatus, { color: theme.error }]}>
+              {challenges.error}
+            </ThemedText>
+          ) : challenges.challenges.length === 0 ? (
+            <ThemedText type="default" themeColor="textSecondary" style={styles.feedStatus}>
+              No challenges yet — start one.
+            </ThemedText>
+          ) : (
+            <View style={styles.challengeList}>
+              {challenges.challenges.map((challenge) => (
+                <ChallengeCard key={challenge.id} challenge={challenge} onJoin={challenges.join} />
+              ))}
+            </View>
+          )}
+
           <ThemedText type="smallBold" themeColor="textSecondary" style={styles.feedLabel}>
             Posts
           </ThemedText>
@@ -258,6 +302,18 @@ const styles = StyleSheet.create({
   feedLabel: {
     marginTop: Spacing.two,
     textTransform: 'uppercase',
+  },
+  sectionHeaderRow: {
+    marginTop: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionLabelText: {
+    textTransform: 'uppercase',
+  },
+  challengeList: {
+    gap: Spacing.two,
   },
   feedStatus: {
     paddingVertical: Spacing.three,

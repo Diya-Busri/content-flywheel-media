@@ -65,6 +65,25 @@ export const createCommunitySchema = z.object({
   description: communityDescriptionSchema,
 });
 
+export const challengeTitleSchema = z.string().trim().min(1, "Challenge title is required").max(100);
+export const challengeDescriptionSchema = z.string().max(500).optional();
+export const challengeCadenceSchema = z.enum(["daily", "weekly"]);
+
+/**
+ * The shape the create-challenge form validates before calling
+ * create_challenge. The form picks a duration in days rather than raw dates
+ * (no date pickers); the client turns it into starts_on = today / ends_on =
+ * today + days. communityId is a route param, not user input, so it isn't
+ * validated here — mirrors createPostSchema keeping communityId out of the
+ * form schema.
+ */
+export const createChallengeSchema = z.object({
+  title: challengeTitleSchema,
+  description: challengeDescriptionSchema,
+  cadence: challengeCadenceSchema,
+  durationDays: z.number().int().min(1).max(90),
+});
+
 export const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
 export const postFormatSchema = z.enum(POST_FORMATS);

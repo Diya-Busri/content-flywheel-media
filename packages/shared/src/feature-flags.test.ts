@@ -11,6 +11,9 @@ const SHIPPED_FLAGS: (keyof typeof FEATURE_FLAGS)[] = [
   "profile_customisation_v1",
   "video_posts_v1",
   "video_feed_v1",
+  "goal_personalisation_v1",
+  "weekly_review_v1",
+  "communities_v1",
 ];
 
 describe("isFeatureEnabled", () => {

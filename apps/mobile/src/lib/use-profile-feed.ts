@@ -24,7 +24,8 @@ export type ProfileFeedSource =
   | { type: 'author'; authorId: string | null }
   | { type: 'saved' }
   | { type: 'cheered' }
-  | { type: 'community'; communityId: string | null };
+  | { type: 'community'; communityId: string | null }
+  | { type: 'challenge'; challengeId: string | null };
 
 /**
  * A single content history, reverse-chronological — the profile-screen
@@ -41,10 +42,17 @@ export function useProfileFeed(source: ProfileFeedSource) {
   const sourceType = source.type;
   const authorId = source.type === 'author' ? source.authorId : null;
   const communityId = source.type === 'community' ? source.communityId : null;
-  // 'author'/'community' need a resolved id before they can fetch; saved/cheered
-  // are always ready (they read auth.uid() server-side, no parameter).
+  const challengeId = source.type === 'challenge' ? source.challengeId : null;
+  // 'author'/'community'/'challenge' need a resolved id before they can fetch;
+  // saved/cheered are always ready (they read auth.uid() server-side).
   const enabled =
-    source.type === 'author' ? authorId !== null : source.type === 'community' ? communityId !== null : true;
+    source.type === 'author'
+      ? authorId !== null
+      : source.type === 'community'
+        ? communityId !== null
+        : source.type === 'challenge'
+          ? challengeId !== null
+          : true;
   const [items, setItems] = useState<FeedItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -61,11 +69,17 @@ export function useProfileFeed(source: ProfileFeedSource) {
           ? await supabase.rpc('get_saved_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
           : sourceType === 'cheered'
             ? await supabase.rpc('get_cheered_feed', { p_cursor_seq: cursorSeq, p_limit: PAGE_SIZE })
-            : await supabase.rpc('get_community_feed', {
-                p_community_id: communityId,
-                p_cursor_seq: cursorSeq,
-                p_limit: PAGE_SIZE,
-              });
+            : sourceType === 'community'
+              ? await supabase.rpc('get_community_feed', {
+                  p_community_id: communityId,
+                  p_cursor_seq: cursorSeq,
+                  p_limit: PAGE_SIZE,
+                })
+              : await supabase.rpc('get_challenge_feed', {
+                  p_challenge_id: challengeId,
+                  p_cursor_seq: cursorSeq,
+                  p_limit: PAGE_SIZE,
+                });
     if (fetchError) throw fetchError;
     const rows = (data as FeedItemRpcRow[] | null) ?? [];
     const mapped = rows.map(mapRpcRowToFeedItem).filter((item): item is FeedItem => item !== null);
@@ -75,7 +89,7 @@ export function useProfileFeed(source: ProfileFeedSource) {
       rawCount: rows.length,
       lastSeq: rows.length > 0 ? rows[rows.length - 1].seq : null,
     };
-  }, [sourceType, authorId, communityId, enabled]);
+  }, [sourceType, authorId, communityId, challengeId, enabled]);
 
   // F9.5 — a retry/refresh affordance, matching useProfile's/useCommunity's
   // own refresh: load shape. No isMounted guard (unlike the mount effect

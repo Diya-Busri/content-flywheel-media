@@ -7,6 +7,7 @@ import { Surface } from '@/components/surface';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { stashChallenge } from '@/lib/challenge-handoff';
 
 /** yyyy-mm-dd → "Aug 6", parsed as a local date (not UTC) so it doesn't slip a day. */
 function formatDay(isoDate: string): string {
@@ -42,7 +43,14 @@ export function ChallengeCard({
 
   return (
     <Surface style={styles.card}>
-      <View style={styles.body}>
+      <Pressable
+        style={({ pressed }) => [styles.body, { opacity: pressed ? 0.7 : 1 }]}
+        onPress={() => {
+          stashChallenge(challenge);
+          router.push({ pathname: '/challenge/[id]', params: { id: challenge.id } });
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${challenge.title}`}>
         <ThemedText type="smallBold">{challenge.title}</ThemedText>
         {challenge.description ? (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
@@ -52,7 +60,7 @@ export function ChallengeCard({
         <ThemedText type="small" themeColor="textSecondary">
           {meta}
         </ThemedText>
-      </View>
+      </Pressable>
       {challenge.joined ? (
         <Pressable
           onPress={() => router.push({ pathname: '/create/progress-update', params: { challengeId: challenge.id } })}

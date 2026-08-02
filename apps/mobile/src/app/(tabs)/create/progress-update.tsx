@@ -192,7 +192,7 @@ export default function CreateProgressUpdateScreen() {
           <View style={styles.audienceRow}>
             <Ionicons name="people-outline" size={16} color={theme.textSecondary} />
             <ThemedText type="small" themeColor="textSecondary">
-              Visible to your followers only
+              {challengeId ? 'Shared with the challenge, plus your followers' : 'Visible to your followers only'}
             </ThemedText>
           </View>
 

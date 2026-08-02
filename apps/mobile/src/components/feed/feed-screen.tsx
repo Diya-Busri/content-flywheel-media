@@ -15,6 +15,9 @@ import { useAuth } from '@/lib/auth-context';
 import { useCurrentDirection } from '@/lib/use-current-direction';
 import { useFeed } from '@/lib/feed-context';
 
+import { ContentFlywheelNudge } from '@/components/content-flywheel-nudge';
+import { isContentFlywheelGoal } from '@/lib/content-flywheel';
+
 import { CurrentDirectionCard } from './current-direction-card';
 import { FeedCardSkeleton } from './feed-card-skeleton';
 import { FeedEmptyState } from './feed-empty-state';
@@ -44,6 +47,7 @@ export function FeedScreen({ asMode = false }: { asMode?: boolean } = {}) {
   // Session-only — see goal-onboarding-banner.tsx's own comment on why
   // this isn't persisted.
   const [goalBannerDismissed, setGoalBannerDismissed] = useState(false);
+  const [cfNudgeDismissed, setCfNudgeDismissed] = useState(false);
   const showGoalBanner = !profile?.goal_onboarding_completed_at && !goalBannerDismissed;
 
   // Task 5.2 — mutually exclusive with showGoalBanner by construction:
@@ -129,6 +133,11 @@ export function FeedScreen({ asMode = false }: { asMode?: boolean } = {}) {
             onPress={() => router.push('/goal-details')}
             onAddProgress={() => router.push('/create/progress-update')}
           />
+        ) : null}
+        {showCurrentDirection &&
+        !cfNudgeDismissed &&
+        isContentFlywheelGoal(currentDirection?.focus_goal?.goal_type_slug) ? (
+          <ContentFlywheelNudge inset onDismiss={() => setCfNudgeDismissed(true)} />
         ) : null}
         {!isOnline ? (
           <View style={[styles.offlineBanner, { backgroundColor: theme.backgroundElement }]}>

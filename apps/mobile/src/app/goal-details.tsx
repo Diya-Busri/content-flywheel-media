@@ -17,7 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChipSelect } from '@/components/form/chip-select';
 import { PrimaryButton } from '@/components/form/primary-button';
 import { TextField } from '@/components/form/text-field';
+import { ContentFlywheelNudge } from '@/components/content-flywheel-nudge';
 import { ActionPlanSection } from '@/components/goals/action-plan-section';
+import { isContentFlywheelGoal } from '@/lib/content-flywheel';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -291,6 +293,11 @@ export default function GoalDetailsScreen() {
               </ThemedText>
             </Pressable>
           )}
+
+          {/* Relevance-gated resource: only when the focus goal is one
+              Content Flywheel helps with (a helpful pointer at the goal, not
+              an ad on every goal). */}
+          {isContentFlywheelGoal(focusGoal?.goal_type_slug) ? <ContentFlywheelNudge /> : null}
 
           {/* Obstacles for the focus goal -------------------------------- */}
           {focusGoal ? (

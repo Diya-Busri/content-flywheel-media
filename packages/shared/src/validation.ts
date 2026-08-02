@@ -456,6 +456,9 @@ export const createProgressUpdateSchema = z
     stageTo: z.enum(GOAL_STAGES).nullable().optional(),
     media: z.array(postMediaItemSchema).max(10).default([]),
     purpose: postPurposeSchema,
+    // Optional link tagging this update as a log entry for a community
+    // challenge (set only when composing from a challenge's "Log today").
+    challengeId: z.string().uuid().nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.stageTo && !data.userGoalId) {

@@ -41,6 +41,9 @@ export type CreateProgressUpdateParams = {
    * composer UI sets this yet (no picker exists — that's a later task).
    * Optional so every existing call site keeps working unchanged. */
   purpose?: PostPurpose | null;
+  /** Optional challenge to log this update against — set when the composer
+   * was opened from a challenge's "Log today". */
+  challengeId?: string | null;
 };
 
 /**
@@ -57,7 +60,7 @@ export function useCreateProgressUpdate() {
   const userId = session?.user.id ?? null;
 
   const createProgressUpdate = useCallback(
-    async ({ body, goal, stageTo, purpose = null }: CreateProgressUpdateParams): Promise<ActionResult> => {
+    async ({ body, goal, stageTo, purpose = null, challengeId = null }: CreateProgressUpdateParams): Promise<ActionResult> => {
       if (!supabase || !userId) return { ok: false, error: 'Not signed in.' };
 
       const goalLabel = goal ? resolveGoalLabel(goal) : null;
@@ -68,6 +71,7 @@ export function useCreateProgressUpdate() {
         stageTo,
         purpose,
         media: [],
+        challengeId,
       });
       if (!parsed.success) {
         return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid progress update.' };
@@ -80,6 +84,7 @@ export function useCreateProgressUpdate() {
         p_stage_to: parsed.data.stageTo ?? null,
         p_media: [],
         p_purpose: parsed.data.purpose ?? null,
+        p_challenge_id: parsed.data.challengeId ?? null,
       });
 
       if (error) return { ok: false, error: friendlyError(error, 'Could not share your update.') };

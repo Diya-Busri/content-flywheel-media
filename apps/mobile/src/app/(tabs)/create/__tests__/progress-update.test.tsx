@@ -18,6 +18,7 @@ let mockIsOnline = true;
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: (...args: unknown[]) => mockRouterReplace(...args) },
+  useLocalSearchParams: () => ({}),
   useNavigation: () => ({ addListener: () => () => {} }),
 }));
 

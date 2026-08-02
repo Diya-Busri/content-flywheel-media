@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { GOAL_STAGES, nextGoalStage, type GoalStage } from '@feedforward/shared';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -39,6 +39,9 @@ export default function CreateProgressUpdateScreen() {
   const { goals, focusGoal } = useGoals();
   const { createProgressUpdate } = useCreateProgressUpdate();
   const { refresh } = useFeed();
+  // Set when opened from a challenge's "Log today" — the update is tagged as a
+  // log entry for that challenge (see create_progress_update's p_challenge_id).
+  const { challengeId } = useLocalSearchParams<{ challengeId?: string }>();
 
   const [selectedGoalSlug, setSelectedGoalSlug] = useState<string>(focusGoal?.id ?? NO_GOAL_SLUG);
   const [body, setBody] = useState('');
@@ -88,6 +91,7 @@ export default function CreateProgressUpdateScreen() {
       body,
       goal: selectedGoal,
       stageTo: isMarkingStageChange ? stageTo : null,
+      challengeId: challengeId ?? null,
     });
     if (!result.ok) {
       setIsSubmitting(false);

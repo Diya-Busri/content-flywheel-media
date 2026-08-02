@@ -1,4 +1,5 @@
 import type { CommunityChallenge } from '@feedforward/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -53,9 +54,16 @@ export function ChallengeCard({
         </ThemedText>
       </View>
       {challenge.joined ? (
-        <ThemedText type="small" themeColor="textSecondary" style={styles.joinedLabel}>
-          Joined
-        </ThemedText>
+        <Pressable
+          onPress={() => router.push({ pathname: '/create/progress-update', params: { challengeId: challenge.id } })}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Log today for ${challenge.title}`}
+          style={({ pressed }) => [styles.logButton, { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 }]}>
+          <ThemedText type="smallBold" style={styles.logLabel}>
+            Log today
+          </ThemedText>
+        </Pressable>
       ) : (
         <Pressable
           onPress={handleJoin}
@@ -94,7 +102,12 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
   },
-  joinedLabel: {
-    paddingHorizontal: Spacing.two,
+  logButton: {
+    borderRadius: Radius.full,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.three,
+  },
+  logLabel: {
+    color: '#FFFFFF',
   },
 });

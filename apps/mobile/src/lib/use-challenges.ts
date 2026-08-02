@@ -2,6 +2,7 @@ import type { ChallengeCadence, CommunityChallenge } from '@feedforward/shared';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { ActionResult } from '@/lib/auth-context';
+import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 
 function friendlyError(error: unknown, fallback: string): string {
@@ -118,4 +119,67 @@ export function useCommunityChallenges(communityId: string | undefined) {
   );
 
   return { challenges, isLoading, error, refresh, join: doJoin };
+}
+
+/** A local-date key (year-month-day) so day comparisons use the device's own
+ * timezone, not UTC — a log at 11pm counts for that local day. */
+function localDayKey(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/**
+ * The caller's current streak for a challenge: consecutive days (in local
+ * time) they've logged, ending today — or yesterday, if they haven't logged
+ * yet today but the run is still alive. Computed from the caller's own log
+ * timestamps (read directly; the progress_updates RLS already lets an author
+ * read their own rows), so no RPC and correct in the user's timezone.
+ */
+function computeStreak(timestamps: string[]): number {
+  const days = new Set(timestamps.map((t) => localDayKey(new Date(t))));
+  if (days.size === 0) return 0;
+
+  const cursor = new Date();
+  // If today isn't logged yet, the streak is only still alive if yesterday
+  // was; start the count from there rather than breaking it prematurely.
+  if (!days.has(localDayKey(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!days.has(localDayKey(cursor))) return 0;
+  }
+
+  let streak = 0;
+  while (days.has(localDayKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/** The caller's own logging streak for one challenge (see computeStreak). */
+export function useChallengeStreak(challengeId: string | undefined) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const [streak, setStreak] = useState(0);
+
+  const refresh = useCallback(async () => {
+    if (!supabase || !challengeId || !userId) {
+      setStreak(0);
+      return;
+    }
+    const { data, error } = await supabase
+      .from('progress_updates')
+      .select('created_at')
+      .eq('challenge_id', challengeId)
+      .eq('author_id', userId);
+    if (error || !data) {
+      setStreak(0);
+      return;
+    }
+    setStreak(computeStreak((data as { created_at: string }[]).map((row) => row.created_at)));
+  }, [challengeId, userId]);
+
+  useEffect(() => {
+    Promise.resolve().then(() => refresh());
+  }, [refresh]);
+
+  return { streak, refresh };
 }

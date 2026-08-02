@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import type { FeedItem } from '@feedforward/shared';
 import { FlashList } from '@shopify/flash-list';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -13,7 +14,7 @@ import { Radius, ScreenInset, Spacing } from '@/constants/theme';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { useTheme } from '@/hooks/use-theme';
 import { getStashedChallenge } from '@/lib/challenge-handoff';
-import { useChallengeActions } from '@/lib/use-challenges';
+import { useChallengeActions, useChallengeStreak } from '@/lib/use-challenges';
 import { useProfileFeed } from '@/lib/use-profile-feed';
 
 /** yyyy-mm-dd → "Aug 6", parsed as a local date (not UTC) so it doesn't slip a day. */
@@ -41,12 +42,14 @@ export default function ChallengeDetailScreen() {
 
   const feed = useProfileFeed({ type: 'challenge', challengeId: id ?? null });
   const refreshFeed = feed.refresh;
+  const { streak, refresh: refreshStreak } = useChallengeStreak(id);
   // A log posted from this challenge's composer lands back here — refresh the
-  // activity feed on focus so it shows up.
+  // activity feed and the streak on focus so both reflect it.
   useFocusEffect(
     useCallback(() => {
       refreshFeed();
-    }, [refreshFeed])
+      refreshStreak();
+    }, [refreshFeed, refreshStreak])
   );
 
   async function handleJoin() {
@@ -85,6 +88,15 @@ export default function ChallengeDetailScreen() {
         <ThemedText type="small" themeColor="textSecondary">
           {meta}
         </ThemedText>
+      ) : null}
+
+      {streak > 0 ? (
+        <View style={styles.streakRow}>
+          <Ionicons name="flame" size={16} color="#F59E0B" />
+          <ThemedText type="smallBold" style={styles.streakText}>
+            {streak} day{streak === 1 ? '' : 's'} streak
+          </ThemedText>
+        </View>
       ) : null}
 
       {challenge && !challenge.joined ? (
@@ -148,6 +160,14 @@ const styles = StyleSheet.create({
   },
   description: {
     marginBottom: Spacing.one,
+  },
+  streakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  streakText: {
+    color: '#F59E0B',
   },
   logButton: {
     alignSelf: 'flex-start',
